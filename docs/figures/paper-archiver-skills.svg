@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="850" height="435" viewBox="0 0 850 435" role="img" aria-labelledby="title desc"><title id="title">From Paper Intelligence to Research Atlas</title><desc id="desc">The researcher requests papers. Paper Lookup finds sources and Paper Intelligence links claims to evidence. The researcher reviews and approves a paper before Research Atlas connects it to other work. The researcher then decides what to test.</desc>
+<rect x="0" y="0" width="850" height="435" fill="#F7F3E8"/>
+<rect x="26" y="20" width="797" height="1" fill="#193B30"/>
+<text x="26" y="40" fill="#246D5E" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-weight="400" font-size="12">Paper Archiver</text>
+<text x="25" y="80" fill="#193B30" font-family="Georgia, Liberation Serif, serif" font-weight="700" font-size="36">From Paper Intelligence to Research Atlas</text>
+<text x="29" y="122" fill="#193B30" font-family="Arial, Liberation Sans, sans-serif" font-weight="700" font-size="18">Researcher</text>
+<rect x="29" y="132" width="249" height="1" fill="#BCC9B9"/>
+<rect x="26" y="213" width="254" height="91" fill="#F2D59C"/>
+<rect x="26" y="335" width="254" height="85" fill="#153B30"/>
+<rect x="479" y="93" width="344" height="319" fill="#E9EFE5" stroke="#BDCABC"/>
+<text x="499" y="122" fill="#193B30" font-family="Arial, Liberation Sans, sans-serif" font-weight="700" font-size="18">Paper Archiver skills</text>
+<text x="700" y="121" fill="#45564A" font-family="Arial, Liberation Sans, sans-serif" font-weight="400" font-size="10">AI agent harness</text>
+<rect x="499" y="132" width="304" height="1" fill="#BCC9B9"/>
+<rect x="499" y="210" width="304" height="1" fill="#BCC9B9"/>
+<rect x="493" y="218" width="316" height="81" fill="#F8F9F0"/>
+<rect x="493" y="218" width="3" height="81" fill="#246D5E"/>
+<rect x="493" y="313" width="316" height="89" fill="#F8F9F0"/>
+<rect x="493" y="313" width="3" height="89" fill="#246D5E"/>
+<g id="stage-1">
+<text x="35" y="153" fill="#246D5E" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-weight="700" font-size="12">01</text>
+<text x="64" y="153" fill="#193B30" font-family="Arial, Liberation Sans, sans-serif" font-weight="700" font-size="17.5">Ask a question</text>
+<text x="64" y="176" fill="#45564A" font-family="Arial, Liberation Sans, sans-serif" font-weight="400" font-size="14">Survey a topic or explore</text>
+<text x="64" y="192" fill="#45564A" font-family="Arial, Liberation Sans, sans-serif" font-weight="400" font-size="14">a research idea.</text>
+<text x="64" y="208" fill="#246D5E" font-family="Arial, Liberation Sans, sans-serif" font-weight="700" font-size="11.5">Researcher</text>
+</g>
+<g id="stage-2">
+<text x="503" y="152" fill="#246D5E" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-weight="700" font-size="12">02</text>
+<text x="532" y="152" fill="#193B30" font-family="Arial, Liberation Sans, sans-serif" font-weight="700" font-size="17.5">Find papers</text>
+<text x="532" y="175" fill="#45564A" font-family="Arial, Liberation Sans, sans-serif" font-weight="400" font-size="14">Search the literature and keep</text>
+<text x="532" y="191" fill="#45564A" font-family="Arial, Liberation Sans, sans-serif" font-weight="400" font-size="14">the source links.</text>
+<text x="532" y="207" fill="#246D5E" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-weight="700" font-size="11.5">paper-lookup</text>
+</g>
+<g id="stage-3">
+<text x="503" y="240" fill="#246D5E" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-weight="700" font-size="12">03</text>
+<text x="532" y="240" fill="#246D5E" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-weight="700" font-size="18">paper-intelligence</text>
+<text x="532" y="262" fill="#193B30" font-family="Arial, Liberation Sans, sans-serif" font-weight="700" font-size="15">Structure a paper</text>
+<text x="532" y="280" fill="#45564A" font-family="Arial, Liberation Sans, sans-serif" font-weight="400" font-size="14">Pair each claim with its evidence</text>
+<text x="532" y="296" fill="#45564A" font-family="Arial, Liberation Sans, sans-serif" font-weight="400" font-size="14">and source page.</text>
+</g>
+<g id="stage-4">
+<text x="35" y="244" fill="#80511E" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-weight="700" font-size="12">04</text>
+<text x="64" y="244" fill="#193B30" font-family="Arial, Liberation Sans, sans-serif" font-weight="700" font-size="17.5">Review &amp; approve</text>
+<text x="64" y="267" fill="#45564A" font-family="Arial, Liberation Sans, sans-serif" font-weight="400" font-size="14">Check the paper. Request</text>
+<text x="64" y="283" fill="#45564A" font-family="Arial, Liberation Sans, sans-serif" font-weight="400" font-size="14">edits or approve.</text>
+<text x="64" y="299" fill="#80511E" font-family="Arial, Liberation Sans, sans-serif" font-weight="700" font-size="11.5">Human review</text>
+</g>
+<g id="stage-5">
+<text x="503" y="338" fill="#246D5E" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-weight="700" font-size="12">05</text>
+<text x="532" y="338" fill="#246D5E" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-weight="700" font-size="18">research-atlas</text>
+<text x="532" y="360" fill="#193B30" font-family="Arial, Liberation Sans, sans-serif" font-weight="700" font-size="15">Connect papers</text>
+<text x="532" y="378" fill="#45564A" font-family="Arial, Liberation Sans, sans-serif" font-weight="400" font-size="14">Explore how approved papers</text>
+<text x="532" y="394" fill="#45564A" font-family="Arial, Liberation Sans, sans-serif" font-weight="400" font-size="14">build on or compare with one another.</text>
+</g>
+<g id="stage-6">
+<text x="35" y="358" fill="#B6DEC8" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-weight="700" font-size="12">06</text>
+<text x="64" y="358" fill="#FFFAEA" font-family="Arial, Liberation Sans, sans-serif" font-weight="700" font-size="17.5">Form a hypothesis</text>
+<text x="64" y="381" fill="#DDEAE0" font-family="Arial, Liberation Sans, sans-serif" font-weight="400" font-size="14">Follow a line of work. Decide</text>
+<text x="64" y="397" fill="#DDEAE0" font-family="Arial, Liberation Sans, sans-serif" font-weight="400" font-size="14">what to test next.</text>
+<text x="64" y="413" fill="#B6DEC8" font-family="Arial, Liberation Sans, sans-serif" font-weight="700" font-size="11.5">Researcher</text>
+</g>
+<g id="question" transform="translate(235 148)">
+<path d="M3 5h27q2 0 2 3v14q0 3-3 3H15l-7 5v-5H4q-2 0-2-3V8q0-2 1-3zm10 8c2-6 11-3 7 3l-3 3v2m0 3v.2" fill="none" stroke="#246D5E" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g id="papers" transform="translate(763 145)">
+<path d="M4 24H1V2h19v4 M6 6h20v9 M6 6v22h13 M10 11h12m-12 5h8m-8 5h6 M32 21a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 5 5" fill="none" stroke="#246D5E" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g id="evidence" transform="translate(762 233)">
+<path d="M5 2h18l7 7v21H5Zm18 0v7h7M10 9h7m-7 7h15m-15 8h12m-13-4h17" fill="none" stroke="#246D5E" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g id="human-review" transform="translate(233 234)">
+<path d="M21 8a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M5 27v-3q0-8 11-8 5 0 8 3 M35 25a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-10 0 2 2 4-5" fill="none" stroke="#80511E" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g id="network" transform="translate(764 326)">
+<path d="M10 12v6h18v5m-18-5v5m8-5v-6 M5 3h10v9H5Zm10 0h10v9H15ZM5 23h10v9H5Zm18 0h10v9H23Z M8 7h4m6 0h4M8 27h4m14 0h4" fill="none" stroke="#246D5E" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g id="hypothesis" transform="translate(235 346)">
+<path d="M12 23c0-3-4-5-4-11a9 9 0 1 1 18 0c0 6-4 8-4 11zm1 4h8m-7 4h6m-6-15 3 3 3-3m-3 3v4M3 9H0m34 0h-4" fill="none" stroke="#B6DEC8" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g id="handoffs">
+<path d="M282 164 H470 m-7-5 7 5-7 5 M470 373 H287 m7-5-7 5 7 5 M807 187 V214 m-4-5 4 5 4-5" fill="none" stroke="#246D5E" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M470 251 H287 m7-5-7 5 7 5 M282 292 H306 V323 H470 m-7-5 7 5-7 5" fill="none" stroke="#80511E" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="322" y="154" fill="#246D5E" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-weight="400" font-size="12">Research request</text>
+<text x="322" y="241" fill="#80511E" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-weight="400" font-size="12">Structured paper</text>
+<text x="338" y="313" fill="#80511E" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-weight="700" font-size="12">Once approved</text>
+<text x="316" y="363" fill="#246D5E" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-weight="400" font-size="12">Paper connections</text>
+</g></svg>

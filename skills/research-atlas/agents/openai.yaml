@@ -1,0 +1,4 @@
+interface:
+  display_name: "Research Atlas"
+  short_description: "Build an offline research map from reviewed papers"
+  default_prompt: "Use $research-atlas to rebuild the offline Atlas from local Paper Intelligence records."

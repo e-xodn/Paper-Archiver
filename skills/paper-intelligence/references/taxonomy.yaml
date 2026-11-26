@@ -1,0 +1,106 @@
+taxonomy_version: 0.2.0
+description: Draft taxonomy. Maintain stable IDs; review changes and migrate dependent
+  records.
+areas:
+  perception:
+    label_ko: 환경인식
+    label_en: Perception
+    groups:
+      terrain:
+        label_ko: 지형·주행가능성
+        topics:
+          terrain_classification: 지형/노면 분류
+          traversability_estimation: 주행가능성·통과가능성 추정
+          drivable_area_segmentation: 주행가능영역 분할
+          surface_property_estimation: 노면 물성 추정
+      scene:
+        label_ko: 장면·객체 인식
+        topics:
+          semantic_segmentation: 의미 분할
+          object_detection: 객체 탐지
+          occupancy_estimation: 점유 공간 추정
+          scene_representation: 장면 표현 학습
+          object_detection_3d: 3D 객체 탐지
+      sensing:
+        label_ko: 센싱·센서 융합
+        topics:
+          sensor_fusion: 다중 센서 융합
+          depth_estimation: 깊이 추정
+          point_cloud_processing: 포인트 클라우드 처리
+      robustness:
+        label_ko: 인식 강건성
+        topics:
+          domain_adaptation: 도메인 적응
+          uncertainty_estimation: 인식 불확실성 추정
+          adverse_condition_robustness: 악조건 인식 강건성
+  localization_mapping:
+    label_ko: 측위·지도작성
+    label_en: Localization & Mapping
+    topics:
+      visual_odometry: 영상 기반 주행거리 추정
+      lidar_odometry: LiDAR 기반 주행거리 추정
+      slam: 동시 위치추정 및 지도작성
+      localization_fusion: 복합 센서 측위
+      map_representation: 지도 표현
+  prediction:
+    label_ko: 예측
+    label_en: Prediction
+    topics:
+      trajectory_prediction: 궤적 예측
+      interaction_prediction: 상호작용 예측
+      occupancy_forecasting: 미래 점유 예측
+      prediction_uncertainty: 예측 불확실성
+  planning_decision:
+    label_ko: 계획·의사결정
+    label_en: Planning & Decision
+    topics:
+      behavior_planning: 행동 계획
+      motion_planning: 운동 경로 계획
+      learning_based_planning: 학습 기반 계획
+      risk_aware_planning: 위험 인지 계획
+  control:
+    label_ko: 제어
+    label_en: Control
+    topics:
+      model_predictive_control: 모델 예측 제어
+      learning_based_control: 학습 기반 제어
+      robust_control: 강건 제어
+      trajectory_tracking: 궤적 추종
+  system_integration:
+    label_ko: 시스템 통합·검증
+    label_en: System Integration & Validation
+    topics:
+      system_architecture: 주행 시스템 구조
+      simulation_validation: 시뮬레이션 검증
+      safety_assurance: 안전성 평가
+      benchmarking: 벤치마킹·평가
+paradigms:
+  modular: 모듈형
+  end_to_end: End-to-End
+  world_model: World Model 기반
+  hybrid: 혼합형
+  other: 기타
+  unknown: 미확정
+environments:
+  onroad: 일반 도로
+  offroad: 오프로드
+  unstructured: 비정형 환경
+  mixed: 혼합 환경
+  simulation: 시뮬레이션
+  unknown: 불명
+modalities:
+  camera: 카메라
+  lidar: LiDAR
+  radar: Radar
+  thermal: 열화상
+  imu: IMU
+  gnss: GNSS
+  multimodal: 다중 센서
+  other: 기타
+  unknown: 불명
+policy:
+  topics: Only IDs listed under areas can be published. Unknown topic proposals go
+    to classification.topic_candidates.
+  topics_multi_value: true
+  functional_and_paradigm_are_separate: true
+  changes_require_review: true

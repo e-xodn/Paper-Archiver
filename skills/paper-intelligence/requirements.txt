@@ -1,0 +1,5 @@
+PyMuPDF>=1.23,<2
+PyYAML>=6,<7
+jsonschema>=4.18,<5
+Pillow>=10,<13
+markdown-it-py>=3,<5

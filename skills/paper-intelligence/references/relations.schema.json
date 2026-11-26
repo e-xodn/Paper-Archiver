@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Research Atlas relations JSONL item schema 0.2.0 (Round 7 draft)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "edge_id",
+    "source_node",
+    "target_node",
+    "relation",
+    "evidence",
+    "review"
+  ],
+  "properties": {
+    "edge_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_node": {
+      "type": "string",
+      "pattern": "^(paper|concept|method|problem|dataset|topic|paradigm):[A-Za-z0-9_.:-]+$"
+    },
+    "target_node": {
+      "type": "string",
+      "pattern": "^(paper|concept|method|problem|dataset|topic|paradigm):[A-Za-z0-9_.:-]+$"
+    },
+    "relation": {
+      "enum": [
+        "cites",
+        "addresses",
+        "extends",
+        "builds_on",
+        "uses",
+        "combines_with",
+        "contrasts_with",
+        "evaluated_on",
+        "related_topic"
+      ]
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "rationale",
+        "paper_id",
+        "locator"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "source_verified",
+            "ai_inferred"
+          ]
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        },
+        "paper_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "locator": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "source_verified"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "paper_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "locator": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "reviewer_id"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "proposed",
+            "approved",
+            "rejected"
+          ]
+        },
+        "reviewer_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "approved"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "reviewer_id": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

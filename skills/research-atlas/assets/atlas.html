@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'">
+<title>Research Atlas</title>
+<style>
+:root{font:16px system-ui,sans-serif;color:#172631;background:#f1f5f4}*{box-sizing:border-box}
+header{background:#123739;color:#f7faf9;padding:2rem max(5vw,1rem)}h1{margin:.3rem 0;font-size:2.5rem}
+main{padding:1.5rem clamp(1rem,2vw,3rem) 4rem}h2{margin-top:0}
+button,input,select{font:inherit;color:inherit;background:white;border:1px solid #8ca6a4;border-radius:.35rem;padding:.45rem .65rem}
+button{cursor:pointer}button[aria-pressed=true]{background:#194f4c;color:white}button:hover{border-color:#172631}
+nav,.filters{display:flex;flex-wrap:wrap;gap:.55rem;margin-bottom:1rem}
+.filters label[hidden]{display:none}.filters label{display:grid;gap:.2rem;font-size:.87rem}.filters select{max-width:15rem}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(19rem,27vw,46rem);gap:1rem}
+.panel{background:white;border:1px solid #cad9d6;border-radius:.6rem;padding:1rem;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:.6rem}.grid{align-items:start}.tree-node{padding:.5rem;background:#eef5f2;border-radius:.4rem}.tree-children{padding-left:.65rem;border-left:1px solid #b4c8c3;margin:.25rem 0 0 .25rem}.tree-row{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin:.25rem 0}.tree-row span,.tree-row button{overflow-wrap:anywhere;text-align:left}.tree-row [aria-expanded]::before{content:"▸ ";color:#194f4c}.tree-row [aria-expanded=true]::before{content:"▾ ";color:#194f4c}.count{min-width:2.3rem;padding:.15rem .35rem}.count[aria-pressed=true]{background:#194f4c}.preview-card{border-top:1px solid #cad9d6;padding:.75rem 0}.preview-card button{text-align:left}.preview-card p{margin:.35rem 0}.preview-toggle{font-size:.875rem;padding:.2rem .45rem}.topic-timeline{margin-top:1.5rem;padding-top:1rem;border-top:1px solid #cad9d6}.timeline-scroll{overflow:auto}.timeline{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}.timeline th,.timeline td{padding:.55rem;border-bottom:1px solid #cad9d6;text-align:left;vertical-align:top}.timeline thead th{background:#e3efec;color:#194f4c}.timeline tbody th{background:#f1f6f4;font-weight:600}.timeline th:first-child{width:12rem;position:sticky;left:0}.timeline td{border-left:1px solid #e0e9e6}.timeline-paper{display:block;max-width:100%;margin:0 0 .3rem;text-align:left;overflow-wrap:anywhere;font-size:.9rem}.timeline-paper[data-draft]{border-style:dashed}@media print{.timeline-scroll{overflow:visible}.timeline th:first-child{position:static}}#detail{align-self:start;position:sticky;top:1rem;max-height:calc(100vh - 2rem);overflow:auto}
+summary{cursor:pointer}li{margin:.35rem 0}a{color:#00605e}
+#draft{background:#ffda8a;color:#381d02;padding:.65rem;font-weight:700}
+.graph{overflow:auto}.graph svg{display:block;max-width:none;height:auto}.graph [role=button]:focus-visible{outline:2px solid #194f4c;outline-offset:3px}.graph [role=button]:hover rect{stroke:#194f4c;stroke-width:2}.detail-text{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
+#detail p{overflow-wrap:anywhere}.list-button{text-align:left;margin-bottom:.4rem}.edge-list button{text-align:left}
+.year{font-weight:bold;color:#194f4c}.muted{color:#465e5e}
+@media(max-width:900px){.layout{grid-template-columns:1fr}#detail{position:static;max-height:none}}
+@media print{header{background:white;color:black;padding:0}nav,.filters,#pages{display:none}.layout{display:block}.panel{break-inside:avoid;border:0}.graph{overflow:visible}.graph svg{min-width:0;max-width:100%;height:auto}#detail{position:static;max-height:none;overflow:visible}}
+.map-shell{display:grid;grid-template-columns:245px minmax(0,1fr);background:#10242d;color:#edf8fa;border-radius:14px;overflow:hidden}
+.map-rail{background:#172f39;padding:18px;overflow:auto;max-height:78vh}.map-rail h3{font-size:1rem;margin:.8rem 0}.map-rail input,.map-rail select{width:100%;margin:.4rem 0;color:#19353e}.map-rail button{display:block;text-align:left;background:transparent;color:#e3f0ee;border-color:#56717a;margin:.35rem 0;width:100%;font-size:.86rem}.map-rail p{font-size:.82rem;color:#b6cdd2}
+.map-field{min-width:0;position:relative;display:grid;align-content:center;background:#10242d}.map-field svg{width:100%;height:auto;display:block}.map-tools{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;margin:0;padding:8px 12px;background:#19343e}.map-tools button{background:#203f49;color:#f2fcff;border-color:#57747b;font-size:.84rem}.map-tools button[aria-pressed=true]{background:#9ee8dc;color:#123839}
+.exploring header{padding:.55rem 1.2rem;display:flex;align-items:center;gap:1.2rem;flex-wrap:wrap;background:#10242d}.exploring header h1{font-size:1.3rem}.exploring header p{margin:0;font-size:.8rem}.exploring #draft{padding:.3rem .5rem;border-radius:4px}.exploring main{padding:.65rem 1.2rem}.exploring #views{display:inline-flex;margin:0 0 .3rem .8rem}.exploring .layout{display:block}.exploring #view{padding:0;border:none;background:transparent}.exploring #view>h2{display:none}.exploring #view>nav{margin:.4rem 0}.exploring #detail{display:none}.exploring #detail.open{display:block;position:fixed;z-index:5;bottom:1rem;right:1.4rem;top:auto;width:min(365px,90vw);max-height:48vh;box-shadow:0 10px 45px #162c3850}.exploring #detail h2{font-size:1.05rem;margin:.5rem 0}.exploring .drawer-close{float:right}.filterbox{margin:.3rem 0 .55rem}.filterbox>summary{font-size:.86rem;color:#33535b}.map-meta{font-size:.82rem;color:#49616a;margin:.35rem 0}.map-foot{font-size:.83rem;color:#49616a}
+@media(max-width:720px){.map-shell{grid-template-columns:1fr}.map-rail{max-height:190px}.exploring main{padding:.4rem}.exploring #views{display:flex;margin:.5rem 0}.exploring header p#stats{display:none}.map-field{min-height:250px}}
+</style>
+</head>
+<body>
+<header><h1>Research Atlas</h1><p id="stats"></p><p id="draft" hidden>DRAFT · 미검토 자료 및 권리 미확인 로컬 링크 포함 · 개인 열람 전용</p></header>
+<main>
+<label>분류 프로필 <select id="profile"></select></label>
+<nav aria-label="탐색 보기" id="views"></nav>
+<details class="filterbox"><summary>상세 필터 · 연도, 분류, 검토 상태</summary><div class="filters" id="filters"></div></details>
+<div class="layout"><section class="panel" id="view" aria-label="탐색 결과"></section>
+<aside class="panel" id="detail" aria-label="선택 항목 상세"><h2>상세</h2><p>논문 또는 관계를 선택하세요.</p></aside></div>
+</main>
+<script type="application/json" id="data">__ATLAS_DATA__</script>
+<script>
+"use strict";
+const rawData=document.querySelector("#data").textContent.trim();
+if(!rawData.startsWith("{")){
+  document.querySelector("main").textContent="빌드용 템플릿에는 논문 데이터가 없습니다. 저장소의 atlas-draft/index.html 또는 atlas/index.html을 여세요.";
+} else {
+const archive = JSON.parse(rawData);
+const picker = document.querySelector("#profile");
+for (const [key,spec] of Object.entries(archive.profiles)) {
+  const opt = document.createElement("option");
+  opt.value = key; opt.textContent = spec.label+" · "+key; picker.append(opt);
+}
+if (archive.proposal) picker.value=archive.proposal.profile;
+function renderProfile(key) {
+const model = {...archive, papers:archive.papers.filter(p => Object.hasOwn(p.profiles,key))};
+const spec = archive.profiles[key];
+document.querySelector("#draft").hidden = !model.draft;
+if (!spec) {
+  document.querySelector("#view").textContent="표시할 논문이 없습니다.";
+  return;
+}
+const legacy = key === "autonomous-driving@0.2.0";
+const topicAxis = spec.topic_axis, laneAxis = spec.lane_axis;
+const values = (p,axis) => axis === "$datasets" ? p.datasets : (Object.hasOwn(p.profiles[key],axis) ? p.profiles[key][axis] : []);
+const labels = Object.fromEntries(Object.entries(spec.axes).map(([axis,def]) => [axis,def.label]));
+if (model.papers.some(p=>p.datasets.length)) labels.$datasets="데이터셋";
+model.facets = Object.fromEntries(Object.keys(labels).map(axis=>{
+  const terms=Object.assign(Object.create(null),spec.axes[axis]?.terms);
+  for (const p of model.papers) for (const id of values(p,axis)) if (!Object.hasOwn(terms,id)) terms[id]=id;
+  return [axis,terms];
+}));
+for (const id of ["views","filters","view","detail"]) document.getElementById(id).replaceChildren();
+const byID = new Map(model.papers.map(p => ["paper:" + p.paper_id, p]));
+
+const view = document.querySelector("#view");
+const detail = document.querySelector("#detail");
+const filters = document.querySelector("#filters");
+const index = new Map(model.papers.map(p => [p, [p.paper_id,p.title,p.authors.join(" "),p.year,
+  ...Object.keys(labels).flatMap(axis => values(p,axis).flatMap(value => [value,value.replace(/[_.]/g," "),model.facets[axis][value]]))]
+  .join(" ").normalize("NFKC").toLowerCase()]));
+const elem = (tag, value, parent) => {
+  const node = document.createElement(tag);
+  if (value !== null) node.textContent = value;
+  if (parent) parent.append(node);
+  return node;
+};
+function button(parent, title, callback) {
+  const node = elem("button", title, parent);
+  node.type = "button";
+  node.addEventListener("click",callback);
+  return node;
+}
+function english(id) {
+  return id.replaceAll("_"," ").replace(/\b\w/g,c => c.toUpperCase());
+}
+function topicMatch(topic,path) {
+  return topic === path || (legacy && topic.startsWith(path+"."));
+}
+const topicTree = new Map();
+for (const topic of Object.keys(legacy ? model.facets.topics : {}).sort()) {
+  let children = topicTree;
+  let path = "";
+  for (const part of topic.split(".")) {
+    path = path ? path+"."+part : part;
+    if (!children.has(part)) children.set(part,{part,path,children:new Map()});
+    children = children.get(part).children;
+  }
+}
+function topicOptions(nodes,depth=0) {
+  return [...nodes.values()].flatMap(node => [
+    [node.path,"　".repeat(depth)+(depth ? "↳ " : "")+(model.facets.topics[node.path] || model.facets.fields[node.path] || english(node.part))],
+    ...topicOptions(node.children,depth+1)
+  ]);
+}
+const relationshipNames = {extends:"방법 확장",builds_on:"선행 연구 기반",addresses:"문제 해결 접근",
+  cites:"인용",evaluated_on:"평가에 사용한 데이터셋",uses:"사용",combines_with:"결합",
+  contrasts_with:"비교",related_topic:"관련 주제"};
+const studyEdges = model.edges.filter(edge => byID.has(edge.source_node) && byID.has(edge.target_node)
+  && edge.source_node !== edge.target_node && edge.relation !== "evaluated_on");
+function lineage(edge) {
+  return byID.has(edge.source_node) && byID.has(edge.target_node) && ["extends","builds_on","addresses"].includes(edge.relation);
+}
+function endpoints(edge) {
+  return lineage(edge) ? [edge.target_node,edge.source_node] : [edge.source_node,edge.target_node];
+}
+function labelFor(axis,id) {
+  if (legacy && axis === "topics") return model.facets.topics[id] || id.split(".").map(english).join(" / ");
+  return Object.hasOwn(model.facets[axis],id) ? model.facets[axis][id] : id;
+}
+function field(text,tag) {
+  return elem(tag,null,elem("label",text,filters));
+}
+function select(text, values) {
+  const node = field(text,"select");
+  for (const [id,name] of [["","전체"], ...values]) elem("option",name,node).value = id;
+  node.addEventListener("change", reset);
+  return node;
+}
+const search = field("제목 · 저자 · 주제 · 방법 검색","input");
+search.type = "search";
+search.addEventListener("input",reset);
+const years = [...new Set(model.papers.map(p => p.year))].sort();
+const start = select("시작 연도",years.map(y => [y,y]));
+const end = select("종료 연도",years.map(y => [y,y]));
+const axes = Object.fromEntries(Object.entries(labels).map(([axis,label]) =>
+  [axis,select(label,legacy && axis === "topics" ? topicOptions(topicTree) : Object.entries(model.facets[axis]).sort((a,b) => a[0].localeCompare(b[0])))]));
+const evidence = select("관계 근거",[["source_verified","원문 확인"],["ai_inferred","AI 제안"]]);
+const review = select("관계 검토",[["approved","승인"],["proposed","제안"]]);
+let focus = false;
+if (legacy) {
+const focusButton = button(filters,"오프로드·비정형 환경인식",() => {
+  focus = !focus;
+  focusButton.setAttribute("aria-pressed",focus);
+  reset();
+});
+focusButton.setAttribute("aria-pressed","false");
+}
+let current = "관계 지도", page = 0;
+let graphTopic = archive.proposal?.profile === key ? archive.proposal.topic : null;
+let networkMode = true;
+const navigation = document.querySelector("#views");
+const tabs = new Map();
+for (const name of ["분류 지도","관계 지도","연도별 논문","논문 목록","서지 후보"]) {
+  tabs.set(name,button(navigation,name,() => {current=name; reset();}));
+}
+button(navigation,"인쇄 / PDF",() => window.print());
+
+function showDrawer(){
+  detail.classList.add("open");
+  if(document.body.classList.contains("exploring")){
+    const close=button(detail,"닫기 ×",()=>detail.classList.remove("open"));close.className="drawer-close";
+  }
+}
+function paperDetail(paper,back) {
+  detail.replaceChildren();
+  showDrawer();
+  if (back) button(detail,"주제 미리보기로 돌아가기",back);
+  elem("h2",paper.title,detail);
+  if (paper.proposed_profile === key) elem("p","프로필 배정: 승인 전 초안",detail);
+  elem("p",paper.authors.join(", ") + " · " + paper.year,detail);
+  elem("p",paper.paper_id + " · " + (paper.approved ? "검토 완료" : "DRAFT") +
+    " · " + paper.access + " · 권리 " + paper.rights,detail);
+  for (const [axis,label] of Object.entries(labels)) {
+    elem("p",label + " — " + (values(paper,axis).map(v => labelFor(axis,v)).join(", ") || "미분류"),detail);
+  }
+  if (paper.topic_candidates.length) elem("p","분류 제안 · "+paper.topic_candidates.join(", "),detail);
+  for (const [heading,body] of Object.entries(paper.sections)) {
+    const section = elem("details",null,detail);
+    section.open = heading === "한눈에 보는 요약";
+    elem("summary",heading,section);
+    elem("p",body,section).className = "detail-text";
+  }
+  if (paper.gap) {
+    const section = elem("details",null,detail);
+    elem("summary","Research Gap 후보 · "+paper.gap.evidence+" · "+paper.gap.verification,section);
+    elem("p",paper.gap.text,section).className = "detail-text";
+    elem("p","근거 논문 — "+paper.gap.paper_id,section);
+  }
+  if (!Object.keys(paper.sections).length) elem("p","요약 · " + paper.summary_state,detail);
+  const paperNode = "paper:"+paper.paper_id;
+  const related = model.edges.filter(edge => edge.source_node === paperNode || edge.target_node === paperNode);
+  if (related.length) {
+    const section = elem("details",null,detail);
+    elem("summary","논문에 기록된 연결 ("+related.length+")",section);
+    for (const edge of related) {
+      const other = edge.source_node === paperNode ? edge.target_node : edge.source_node;
+      button(elem("p",null,section),(relationshipNames[edge.relation] || edge.relation)+" · "+describe(other),() => edgeDetail(edge));
+    }
+  }
+  for (const link of paper.links) {
+    const line = elem("p",null,detail);
+    const label = link.label + (link.rights ? " · 권리 " + link.rights : "");
+    if (link.href) elem("a",label,line).href = link.href;
+    else elem("span",label + " · " + link.state,line);
+    if (link.caption) elem("p",link.caption,detail);
+  }
+}
+
+function edgeDetail(edge) {
+  detail.replaceChildren();
+  showDrawer();
+  elem("h2",(relationshipNames[edge.relation] || edge.relation)+" · "+edge.relation,detail);
+  elem("p",(edge.evidence.kind === "source_verified" ? "원문 확인" : "AI 제안")+" · "+
+    (edge.review === "approved" ? "검토 승인" : "검토 전"),detail);
+  elem("h3","연결 근거",detail);
+  elem("p",edge.evidence.rationale,detail);
+  elem("p","원문 위치 — " + (edge.evidence.locator || "unknown"),detail);
+  if (edge.evidence.paper_id) {
+    const paper = byID.get("paper:" + edge.evidence.paper_id);
+    if (paper) button(detail,"근거 논문 보기",() => paperDetail(paper));
+  }
+  endpoints(edge).forEach((endpoint,i) => {
+    const role = lineage(edge) ? ["선행 연구","후속 연구"][i] : ["출발","대상"][i];
+    elem("h3",role,detail);
+    if (byID.has(endpoint)) {
+      const paper = byID.get(endpoint);
+      button(detail,paper.title+" · "+paper.year,() => paperDetail(paper));
+      const context = paper.sections[lineage(edge) ? (i ? "핵심 아이디어와 기여" : "연구 한계") : "한눈에 보는 요약"];
+      if (context) elem("p",context,detail).className = "detail-text";
+    } else elem("p",describe(endpoint),detail);
+  });
+}
+
+function describe(id) {
+  if (byID.has(id)) return byID.get(id).title;
+  const [type, ...rest] = id.split(":");
+  return (type === "paper" ? "reference stub" : type) + " · " + rest.join(":");
+}
+
+let selectedCount;
+const openPaths = new Set();
+function paperPreview(title,papers,offset=0) {
+  detail.replaceChildren();
+  elem("h2",title,detail);
+  elem("p",papers.length+"편",detail);
+  if (!papers.length) elem("p","현재 필터에 해당하는 논문이 없습니다.",detail);
+  for (const paper of papers.slice(offset,offset+8)) {
+    const card = elem("article",null,detail);
+    card.className = "preview-card";
+    button(card,paper.title,() => paperDetail(paper,() => paperPreview(title,papers,offset)));
+    elem("p",paper.year+" · "+paper.authors.join(", ")+(paper.approved ? "" : " · DRAFT"),card);
+    const excerpt = paper.sections["한눈에 보는 요약"];
+    if (!excerpt) continue;
+    const short = excerpt.length > 250 ? excerpt.slice(0,250).trimEnd()+"…" : excerpt;
+    const summary = elem("p",short,card);
+    summary.className = "detail-text";
+    summary.id = "preview-"+paper.paper_id;
+    if (short !== excerpt) {
+      let expanded = false;
+      const toggle = button(card,"요약 더보기",() => {
+        expanded = !expanded;
+        summary.textContent = expanded ? excerpt : short;
+        toggle.textContent = expanded ? "요약 접기" : "요약 더보기";
+        toggle.setAttribute("aria-expanded",expanded);
+      });
+      toggle.className = "preview-toggle";
+      toggle.setAttribute("aria-expanded","false");
+      toggle.setAttribute("aria-controls",summary.id);
+    }
+  }
+  if (offset) button(detail,"이전",() => paperPreview(title,papers,offset-8));
+  if (offset+8<papers.length) button(detail,"다음",() => paperPreview(title,papers,offset+8));
+}
+function shortPaperTitle(title) {
+  const prefix = title.split(":",1)[0].trim();
+  if (prefix !== title && prefix && [...prefix].length <= 23) return prefix;
+  if (title.length <= 36) return title;
+  const leading = title.slice(0,34);
+  const boundary = leading.lastIndexOf(" ");
+  return (boundary > 22 ? leading.slice(0,boundary) : leading)+"…";
+}
+// View-only aliases keyed by paper identity, never written to the source records.
+function graphPaperName(paper) {
+  const names = {
+    "p-arxiv-2304-13705":"ACT", "p-arxiv-2210-02747":"Flow Matching",
+    "p-arxiv-2305-18896":"Off-Road Traversability",
+    "p-arxiv-2508-18249":"Scene-Agnostic Labeling"
+  };
+  if (Object.hasOwn(names,paper.paper_id)) return names[paper.paper_id];
+  const words = [...shortPaperTitle(paper.title)];
+  if (words.length <= 23) return words.join("");
+  const first = words.slice(0,22).join("");
+  const boundary = first.lastIndexOf(" ");
+  return (boundary > 10 ? first.slice(0,boundary) : first)+"…";
+}
+function topicTimeline(title,papers) {
+  const panel = view.querySelector(".topic-timeline");
+  panel.replaceChildren();
+  elem("h3","발표 타임라인 · "+title,panel);
+  if (!papers.length) {
+    elem("p","현재 필터에 해당하는 논문이 없습니다.",panel);
+    return;
+  }
+  elem("p","논문은 소속 분야마다 표시됩니다. 카드를 누르면 상세가 열립니다.",panel).className = "muted";
+  const years = [...new Set(papers.map(p => p.year))].sort((a,b) => a-b);
+  const scroll = elem("div",null,panel);
+  scroll.className = "timeline-scroll";
+  const table = elem("table",null,scroll);
+  table.className = "timeline";
+  table.style.minWidth = (12+years.length*10)+"rem";
+  table.setAttribute("aria-label","분야별 발표 타임라인");
+  const header = elem("tr",null,elem("thead",null,table));
+  elem("th",labels[laneAxis]+" / 발표 연도",header).scope = "col";
+  for (const year of years) elem("th",year,header).scope = "col";
+  const body = elem("tbody",null,table);
+  for (const area of [...Object.keys(model.facets[laneAxis]),null]) {
+    const lane = papers.filter(p => area===null ? !values(p,laneAxis).length : values(p,laneAxis).includes(area));
+    if (!lane.length) continue;
+    const row = elem("tr",null,body);
+    elem("th",area===null ? "미분류" : labelFor(laneAxis,area),row).scope = "row";
+    for (const year of years) {
+      const cell = elem("td",null,row);
+      for (const paper of lane.filter(p => p.year === year)) {
+        const card = button(cell,shortPaperTitle(paper.title),
+          () => paperDetail(paper,() => paperPreview(title,papers)));
+        card.className = "timeline-paper";
+        card.title = paper.title;
+        card.setAttribute("aria-label",paper.title+(paper.approved ? "" : " · DRAFT"));
+        if (!paper.approved) card.dataset.draft = "";
+      }
+    }
+  }
+}
+function previewCount(row,title,papers) {
+  const count = button(row,papers.length,() => {
+    if (selectedCount) selectedCount.setAttribute("aria-pressed","false");
+    count.setAttribute("aria-pressed","true");
+    selectedCount = count;
+    paperPreview(title,papers);
+    topicTimeline(title,papers);
+  });
+  count.className = "count";
+  count.setAttribute("aria-pressed","false");
+  count.setAttribute("aria-label",title+" 논문 "+papers.length+"편 미리보기");
+}
+function renderTopic(node,container,papers) {
+  const branch = node.children.size > 0;
+  const area = !node.path.includes(".");
+  const title = model.facets.topics[node.path] || model.facets.fields[node.path] || english(node.part);
+  const matches = papers.filter(p => area ? p.fields.includes(node.path)
+    : p.topics.some(topic => topicMatch(topic,node.path)));
+  const block = elem("div",null,container);
+  if (area) block.className = "tree-node";
+  const row = elem("div",null,block);
+  row.className = "tree-row";
+  if (branch) {
+    const toggle = button(row,title,() => {
+      children.hidden = !children.hidden;
+      toggle.setAttribute("aria-expanded",!children.hidden);
+      if (children.hidden) openPaths.delete(node.path);
+      else openPaths.add(node.path);
+      row.querySelector(".count").click();
+    });
+    const children = elem("div",null,block);
+    children.className = "tree-children";
+    children.hidden = !openPaths.has(node.path);
+    toggle.setAttribute("aria-expanded",!children.hidden);
+    for (const child of node.children.values()) renderTopic(child,children,matches);
+  } else elem("span",title,row);
+  previewCount(row,title,matches);
+}
+function map(papers) {
+  const grid = elem("div",null,view);
+  grid.className = "grid";
+  if (legacy) {
+  for (const area of Object.keys(model.facets.fields)) {
+    renderTopic(topicTree.get(area) || {part:area,path:area,children:new Map()},grid,papers);
+  }
+  elem("h3","Paradigm 분포",view);
+  const paradigms = elem("div",null,view);
+  paradigms.className = "grid";
+  for (const [id,name] of Object.entries(model.facets.paradigms)) {
+    const row = elem("div",null,paradigms);
+    row.className = "tree-row";
+    elem("span",name,row);
+    previewCount(row,name,papers.filter(p => p.paradigms.includes(id)));
+  }
+  } else {
+    for (const [axis,label] of Object.entries(labels)) {
+      const section=elem("section",null,grid);
+      elem("h3",label,section);
+      const terms=[...new Set(papers.flatMap(p=>values(p,axis)))].sort();
+      for (const id of terms) {
+        const row=elem("div",null,section); row.className="tree-row";
+        elem("span",labelFor(axis,id),row);
+        previewCount(row,labelFor(axis,id),papers.filter(p=>values(p,axis).includes(id)));
+      }
+      if (!terms.length) elem("p","지정한 값 없음",section);
+    }
+  }
+  const timeline = elem("section",null,view);
+  timeline.className = "topic-timeline";
+  topicTimeline("현재 검색 결과",papers);
+}
+
+function activateGraphItem(node, action) {
+  node.addEventListener("click",action);
+  node.addEventListener("keydown",event => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      action();
+    }
+  });
+}
+function graphLayout(edges) {
+  const pairs = edges.map(endpoints);
+  const nodes = [...new Set(pairs.flat())].sort((a,b) =>
+    byID.get(a).year-byID.get(b).year || a.localeCompare(b));
+  const remaining = new Set(nodes);
+  const depth = new Map(nodes.map(id => [id,0]));
+  const ordered = [];
+  while (remaining.size) {
+    // Cycles can occur in comparison links. Keep their nodes visible.
+    const next = [...remaining].find(id => !pairs.some(([source,target]) =>
+      target === id && remaining.has(source))) || remaining.values().next().value;
+    remaining.delete(next);
+    ordered.push(next);
+    for (const [source,target] of pairs) {
+      if (source === next && remaining.has(target)) {
+        depth.set(target,Math.max(depth.get(target),depth.get(source)+1));
+      }
+    }
+  }
+  for (const id of ordered.reverse()) {
+    const children = pairs.filter(([source,target]) => source === id && depth.get(target)>depth.get(id));
+    if (children.length) depth.set(id,Math.min(...children.map(([,target]) => depth.get(target)-1)));
+  }
+  const columns = new Map();
+  for (const id of nodes) {
+    const column = depth.get(id);
+    if (!columns.has(column)) columns.set(column,[]);
+    columns.get(column).push(id);
+  }
+  const points = new Map();
+  const rows = Math.max(...[...columns.values()].map(ids => ids.length));
+  for (const [column,ids] of columns) {
+    ids.forEach((id,i) => points.set(id,[108+column*300,58+(i+(rows-ids.length)/2)*96]));
+  }
+  return {points,width:216+Math.max(...columns.keys())*300,height:24+rows*96};
+}
+/*__NETWORK__*/
+function graph(edges) {
+  if (!edges.length) return;
+  const {points,width,height} = graphLayout(edges);
+  const half = 92;
+  const ns = "http://www.w3.org/2000/svg";
+  const box = elem("div",null,view);
+  box.className = "graph";
+  function draw(tag,attrs,parent,text) {
+    const node = document.createElementNS(ns,tag);
+    for (const [k,v] of Object.entries(attrs)) node.setAttribute(k,v);
+    if (text) node.textContent = text;
+    if (parent) parent.append(node);
+    return node;
+  }
+  const colors = {related_topic:"#89551a",addresses:"#156458",extends:"#375b97",
+    builds_on:"#704c92",uses:"#98613e",combines_with:"#94416a",contrasts_with:"#506170"};
+  const types = [...new Set(edges.map(e=>e.relation))].sort();
+  const kinds = [...new Set(edges.map(e=>e.evidence.kind))].sort();
+  const inset = 38+22*Math.max(types.length,kinds.length);
+  const svgWidth = Math.max(420,width);
+  const svg = draw("svg",{width:svgWidth,height:height+inset,viewBox:`0 0 ${svgWidth} ${height+inset}`,role:"group",
+    "aria-label":"연구 관계망"},box);
+  const legend = draw("g",{role:"group","aria-label":"범례"},svg);
+  draw("rect",{x:8,y:4,width:svgWidth-16,height:inset-5,rx:8,fill:"#f3f7f6"},legend);
+  for (const [x,name] of [[20,"관계 유형"],[230,"근거"]])
+    draw("text",{x,y:24,"font-size":13,"font-weight":"bold",fill:"#172631"},legend,name);
+  const defs = draw("defs",{},svg);
+  types.forEach((type,i)=>{
+    const color = colors[type] || "#485759", y=43+i*22;
+    draw("circle",{cx:25,cy:y-4,r:5,fill:color},legend);
+    draw("text",{x:39,y,"font-size":13,fill:"#172631"},legend,relationshipNames[type] || type);
+    const arrow = draw("marker",{id:"arrow-"+type,viewBox:"0 0 10 10",refX:9,refY:5,markerWidth:6,
+      markerHeight:6,orient:"auto"},defs);
+    draw("path",{d:"M 0 0 L 10 5 L 0 10 z",fill:color},arrow);
+  });
+  kinds.forEach((kind,i)=>{
+    const verified=kind==="source_verified", y=43+i*22;
+    draw("path",{d:`M 230 ${y-4} h 24`,stroke:"#485759","stroke-width":2,
+      "stroke-dasharray":verified?"none":"5 5"},legend);
+    draw("text",{x:262,y,"font-size":13,fill:"#172631"},legend,verified?"원문 확인":"AI 제안");
+  });
+  const plot = draw("g",{transform:"translate(0 "+inset+")"},svg);
+  edges.forEach(edge => {
+    const [source,target] = endpoints(edge);
+    const [x,y] = points.get(source);
+    const [tx,ty] = points.get(target);
+    const kind = edge.evidence.kind;
+    const verified = kind === "source_verified";
+    const side = x <= tx ? 1 : -1;
+    const a = x + side*(half+1);
+    const b = tx + (x===tx ? side : -side)*(half+1);
+    const dx = b-a;
+    const bend = x===tx ? 34 : Math.min(70,Math.abs(dx)/2);
+    const c1 = a + side*bend;
+    const c2 = b + (x===tx ? side : -side)*bend;
+    const path = `M ${a} ${y} C ${c1} ${y}, ${c2} ${ty}, ${b} ${ty}`;
+    const group = draw("g",{role:"button",tabindex:"0",cursor:"pointer",
+      "aria-label":edge.relation+" · "+describe(source)+" → "+describe(target)},plot);
+    draw("path",{d:path,fill:"none",stroke:"transparent","stroke-width":18},group);
+    draw("path",{d:path,fill:"none",stroke:colors[edge.relation] || "#485759","stroke-width":1.5,
+      "stroke-dasharray":verified?"none":"5 5","marker-end":"url(#arrow-"+edge.relation+")"},group);
+    draw("title",{},group,[edge.relation,kind,edge.review].join(" · "));
+    activateGraphItem(group,() => edgeDetail(edge));
+  });
+  for (const [id,[x,y]] of points) {
+    const caption = describe(id);
+    const group = draw("g",{role:"button",tabindex:"0","aria-label":caption,cursor:"pointer"},plot);
+    draw("rect",{x:x-half,y:y-23,width:half*2,height:46,rx:7,stroke:"#71938e",
+      fill:byID.has(id)?"#e3f2ed":"#f4f6f8"},group);
+    draw("text",{x:x-half+10,y:y-3,fill:"#172631","font-size":13,"font-weight":600},group,graphPaperName(byID.get(id)));
+    draw("text",{x:x-half+10,y:y+14,fill:"#465e5e","font-size":12},group,String(byID.get(id).year));
+    draw("title",{},group,caption);
+    activateGraphItem(group,() => paperDetail(byID.get(id)));
+  }
+  button(view,"현재 페이지 SVG 저장",() => {
+    const data = new XMLSerializer().serializeToString(svg);
+    const url = URL.createObjectURL(new Blob([data],{type:"image/svg+xml"}));
+    const link = elem("a","",null); link.href=url; link.download="research-atlas.svg"; link.click();
+    setTimeout(() => URL.revokeObjectURL(url),1000);
+  });
+}
+
+function listing(items,render,size=24) {
+  items.slice(page*size,(page+1)*size).forEach(render);
+  if (items.length<=size) return;
+  const controls = elem("div",null,view);
+  controls.id = "pages";
+  button(controls,"이전",() => {page--; update();}).disabled = page===0;
+  elem("span"," "+(page+1)+" / "+Math.ceil(items.length/size)+" ",controls);
+  button(controls,"다음",() => {page++; update();}).disabled = (page+1)*size>=items.length;
+}
+function reset() {
+  page=0;
+  selectedCount = null;
+  detail.replaceChildren();
+  elem("h2","미리보기",detail);
+  elem("p",current === "분류 지도" ? "분류 옆 숫자를 눌러 해당 논문을 확인하세요." :
+    "논문 또는 연결을 선택하세요.",detail);
+  update();
+}
+function update() {
+  document.body.classList.toggle("exploring",current==="관계 지도" && networkMode);
+  detail.classList.remove("open");
+  for (const [name,tab] of tabs) tab.setAttribute("aria-pressed",name===current);
+  const query = search.value.trim().normalize("NFKC").toLowerCase().split(/\s+/);
+  const papers = model.papers.filter(p => query.every(term => index.get(p).includes(term))
+      && (!start.value || p.year >= Number(start.value)) && (!end.value || p.year <= Number(end.value))
+      && (!focus || (p.fields.includes("perception") && p.environments.some(e => ["offroad","unstructured"].includes(e))))
+      && Object.entries(axes).every(([axis,control]) => !control.value || values(p,axis).some(value => axis === topicAxis ? topicMatch(value,control.value) : value === control.value)));
+  const active = new Set(papers.map(p => "paper:"+p.paper_id));
+  const edges = studyEdges.filter(edge => [edge.source_node,edge.target_node].every(id => active.has(id))
+      && (!evidence.value || edge.evidence.kind === evidence.value) && (!review.value || edge.review === review.value));
+  evidence.closest("label").hidden = review.closest("label").hidden = current !== "관계 지도";
+  view.replaceChildren();
+  elem("h2",current,view);
+  if (current === "분류 지도") return map(papers);
+  if (current === "관계 지도") {
+    if (archive.proposal?.profile === key) elem("p","AI 분류 초안 · "+archive.proposal.count+"편 · 관계 승인과 별도",view).className="map-meta";
+    const grouped = p => values(p,topicAxis).length ? values(p,topicAxis) : [""];
+    const topicLabel = t => t===null ? "프로필 전체" : t ? labelFor(topicAxis,t) : "주제 미지정";
+    const topics = [...new Set(papers.flatMap(grouped))].sort();
+    const topicNavigation = elem("nav",null,view);
+    topicNavigation.setAttribute("aria-label","관계지도 토픽 선택");
+    if(!topics.includes(graphTopic)) graphTopic=null;
+    button(topicNavigation,"프로필 전체",()=>{graphTopic=null;reset();}).setAttribute("aria-pressed",graphTopic===null);
+    for (const topic of topics) {
+      const control = button(topicNavigation,topicLabel(topic),() => {
+        graphTopic = topic;
+        reset();
+      });
+      control.setAttribute("aria-pressed",graphTopic === topic);
+    }
+    if (!papers.length) {
+      elem("p","선택 조건에 맞는 논문이 없습니다.",view);
+      return;
+    }
+    const seeds = new Set(papers.filter(p => graphTopic===null || grouped(p).includes(graphTopic)).map(p => "paper:"+p.paper_id));
+    const topicEdges = edges.filter(edge => seeds.has(edge.source_node) || seeds.has(edge.target_node));
+    if (!topicEdges.length && !networkMode) {
+      elem("p","현재 표시할 논문 간 연구 연결이 없습니다.",view);
+      for (const paper of papers.filter(p => seeds.has("paper:"+p.paper_id))) {
+        button(elem("div",null,view),paper.title,() => paperDetail(paper));
+      }
+      return;
+    }
+    button(topicNavigation,networkMode?"계층형 보기":"네트워크 보기",()=>{networkMode=!networkMode;update();});
+    if (networkMode) {network(topicEdges,seeds,topicLabel(graphTopic));return;}
+    else graph(topicEdges.slice(page*12,(page+1)*12));
+    listing(topicEdges,edge => {
+      const [source,target] = endpoints(edge);
+      const item=button(elem("div",null,view),graphPaperName(byID.get(source))+" → "+
+        graphPaperName(byID.get(target)),() => edgeDetail(edge));
+      item.className="list-button";
+      item.setAttribute("aria-label",describe(source)+" → "+describe(target)+" · "+edge.relation);
+    },12);
+    return;
+  }
+  if (current === "서지 후보") {
+    const items = [...model.stubs.map(id => ({title:describe(id)})), ...model.candidates]
+      .filter(item => query.every(term => item.title.normalize("NFKC").toLowerCase().includes(term)));
+    elem("p",items.length+"개 서지 항목",view);
+    listing(items,item => button(elem("div",null,view),item.title,() => {
+      detail.replaceChildren();
+      elem("h2",item.title,detail);
+      for (const key of ["source","query","doi","arxiv_id","screening_status"]) {
+        if (item[key]) elem("p",key+" — "+item[key],detail);
+      }
+    }));
+    return;
+  }
+  elem("p",papers.length+"편",view);
+  let last;
+  const sorted = current === "연도별 논문" ? [...papers].sort((a,b) => a.year-b.year) : papers;
+  listing(sorted,p => {
+    if (current === "연도별 논문" && last !== p.year) {
+      elem("h3",p.year,view).className="year"; last=p.year;
+    }
+    button(elem("div",null,view),p.title+" · "+p.year+(p.approved?"":" · DRAFT"),() => paperDetail(p)).className="list-button";
+  });
+}
+const complete = model.papers.filter(p => p.access === "full_text" && p.summary_state === "available").length;
+const abstracts = model.papers.filter(p => p.access === "abstract_only").length;
+document.querySelector("#stats").textContent = "전문 분석 "+complete+"편 · 초록 분석 "+abstracts+
+  "편 · 논문 간 연구 연결 "+studyEdges.length+"개 · 서지 후보 "+(model.stubs.length+model.candidates.length)+"개";
+reset();
+}
+picker.addEventListener("change",()=>renderProfile(picker.value));
+renderProfile(picker.value);
+}
+</script>
+</body>
+</html>

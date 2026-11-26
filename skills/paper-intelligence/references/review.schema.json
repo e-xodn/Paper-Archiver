@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.research-atlas/schemas/review-1.0.0.json",
+  "title": "Paper human review record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["review_version", "paper_id", "content_review", "classification_review", "open_issues", "history"],
+  "properties": {
+    "review_version": {"const": "1.0.0"},
+    "paper_id": {"type": "string", "pattern": "^p-[a-z0-9][a-z0-9-]{5,63}$"},
+    "content_review": {"$ref": "#/$defs/check"},
+    "classification_review": {"$ref": "#/$defs/check"},
+    "open_issues": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1}
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["action", "at", "reviewer"],
+        "properties": {
+          "action": {
+            "enum": ["review_started", "changes_requested", "issue_resolved", "content_approved", "classification_approved", "review_finalized"]
+          },
+          "target": {"enum": ["content", "classification", "record"]},
+          "at": {"type": "string", "format": "date-time"},
+          "reviewer": {"type": "string", "minLength": 1},
+          "note": {"type": ["string", "null"]}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "reviewed_at", "reviewer", "fingerprint"],
+      "properties": {
+        "status": {"enum": ["pending", "changes_requested", "approved"]},
+        "reviewed_at": {"type": ["string", "null"], "format": "date-time"},
+        "reviewer": {"type": ["string", "null"], "minLength": 1},
+        "fingerprint": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"}
+      }
+    }
+  }
+}
