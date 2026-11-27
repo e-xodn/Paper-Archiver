@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Offline self-test of scripts, figure-absent fallback, duplicate and bad data."""
 import json
+import hashlib
 from html.parser import HTMLParser
 from pathlib import Path
 import subprocess
@@ -59,6 +60,36 @@ def test_figure_links():
             assert targets([dict(original, **change)]) == [None]
         assert targets([original, original]) == [None]
         assert targets([original], name='missing.pdf') == [None]
+
+
+def test_claim_links():
+    sys.path.insert(0, str(ROOT/'scripts'))
+    from build_preview import claim_sources, link_evidence
+    from markdown_it import MarkdownIt
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        with fitz.open() as doc:
+            doc.new_page().insert_text((36, 72), 'Unrelated introduction')
+            doc.new_page().insert_text((36, 72), 'Assume strictly positive density.')
+            doc.save(root/'source.pdf')
+        summary = 'General discussion.\n\nThe key **conclusion**.\n'
+        spec = dict(ends_with='**conclusion**.', label='Assumption', page=2, quote='strictly positive density.')
+        def render(source=summary, entry=spec, ref=summary):
+            md = MarkdownIt()
+            tokens = md.parse(source)
+            (root/'claim-evidence.json').write_text(json.dumps(dict(
+                summary_sha256=hashlib.sha256(ref.encode()).hexdigest(), links=[entry])))
+            link_evidence(tokens, root, 'source.pdf', [], claim_sources(root, source, tokens))
+            return md.renderer.render(tokens, md.options, {})
+        html = render()
+        assert html.count('class="claim-source"') == 1 and 'href="source.pdf#page=2"' in html
+        assert '<p>General discussion.</p>' in html
+        for entry in [dict(spec, page=1), dict(spec, page=99), dict(spec, quote='absent text')]:
+            assert '#page=' not in render(entry=entry)
+        assert '#page=' not in render(source=summary+'Changed.')
+        repeated = summary + '\n' + summary
+        assert '#page=' not in render(source=repeated, ref=repeated)
 
 
 def command(*args, expect_ok=True):
@@ -151,4 +182,5 @@ def test():
 
 if __name__ == '__main__':
     test_figure_links()
+    test_claim_links()
     test()

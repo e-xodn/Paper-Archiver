@@ -5,9 +5,12 @@ All CSS/JS is inline; paper images and PDF are local relative paths. No network
 or web server is required. This is read-only and never includes private notes.
 """
 import argparse
+import hashlib
+import json
 from html import escape
 from pathlib import Path
 import re
+import unicodedata
 from urllib.parse import quote
 
 import fitz
@@ -48,7 +51,39 @@ def figure_sources(figures):
     return sources
 
 
-def link_evidence(tokens, paper, pdf_name, figures):
+def claim_sources(paper, summary, tokens):
+    """Select only author-marked paragraph endings in this revision of the summary."""
+    path = paper / 'claim-evidence.json'
+    if not path.is_file() or path.is_symlink():
+        return []
+    try:
+        spec = json.loads(path.read_text(encoding='utf-8'))
+    except (ValueError, OSError):
+        return []
+    digest = hashlib.sha256(summary.encode('utf-8')).hexdigest()
+    if not isinstance(spec, dict) or spec.get('summary_sha256') != digest or not isinstance(spec.get('links'), list):
+        return []
+    paragraphs = [t for prev, t in zip(tokens, tokens[1:])
+                  if prev.type == 'paragraph_open' and t.type == 'inline']
+    result = []
+    for entry in spec['links']:
+        if not isinstance(entry, dict):
+            continue
+        end, label, quote_text = (entry.get(k) for k in ('ends_with', 'label', 'quote'))
+        page = entry.get('page')
+        if not all(isinstance(x, str) and x.strip() for x in (end, label, quote_text)) or type(page) is not int or page < 1:
+            continue
+        matches = [t for t in paragraphs if t.content.rstrip().endswith(end)]
+        if len(matches) == 1:
+            result.append((matches[0], label, page, quote_text))
+    return result
+
+
+def normalized(text):
+    return ' '.join(unicodedata.normalize('NFKC', text).split())
+
+
+def link_evidence(tokens, paper, pdf_name, figures, claims=()):
     """Link explicit locators to verified captions on physical PDF pages."""
     if not pdf_name or Path(pdf_name).is_absolute():
         return
@@ -76,20 +111,36 @@ def link_evidence(tokens, paper, pdf_name, figures):
                 in_link = child.type == 'link_open'
             elif child.type == 'image' and not in_link and (source := sources.get(child.attrGet('src'))):
                 images.append((children, j, *source))
-    if not candidates and not images:
+    if not candidates and not images and not claims:
         return
     try:
         with fitz.open(pdf) as doc:
             pages = {}
-            def verified_url(caption, page):
-                if doc.needs_pass or int(page) > len(doc):
-                    return None
+            def page_text(page):
+                page = int(page)
+                if doc.needs_pass or not 1 <= page <= len(doc):
+                    return ''
                 if page not in pages:
-                    pages[page] = doc[int(page)-1].get_text()
+                    pages[page] = doc[page-1].get_text()
+                return pages[page]
+
+            pdf_url = quote(pdf.relative_to(root).as_posix())
+            def verified_url(caption, page):
                 # Require a caption, not just a passing mention elsewhere on this page.
-                if re.search(r'^\s*' + caption + r'\s*[:.](?:\s|$)', pages[page], re.I | re.M):
-                    return quote(pdf.relative_to(root).as_posix()) + '#page=' + page
+                if re.search(r'^\s*' + caption + r'\s*[:.](?:\s|$)', page_text(page), re.I | re.M):
+                    return pdf_url + '#page=' + page
                 return None
+
+            for paragraph, label, page, snippet in claims:
+                needle = normalized(snippet)
+                if not needle or needle not in normalized(page_text(page)):
+                    continue
+                space, title = Token('text', '', 0), Token('text', '', 0)
+                space.content, title.content = ' ', f'Source: {label} · p.{page}'
+                anchor = Token('link_open', 'a', 1)
+                anchor.attrs.update(href=f'{pdf_url}#page={page}', target='_blank', rel='noopener',
+                                    **{'class': 'claim-source', 'title': 'Open local PDF in a new tab'})
+                paragraph.children.extend([space, anchor, title, Token('link_close', 'a', -1)])
 
             for children, j, number, page in reversed(images):
                 url = verified_url(FIGURE_PREFIX + re.escape(number), page)
@@ -151,7 +202,7 @@ def create_html(paper):
     md_source = (paper / meta['files']['summary']).read_text(encoding='utf-8')
     renderer = MarkdownIt('commonmark', {'html': False, 'linkify': False}).enable('table')
     tokens = renderer.parse(md_source)
-    link_evidence(tokens, paper, meta['files']['pdf'], meta['figures'])
+    link_evidence(tokens, paper, meta['files']['pdf'], meta['figures'], claim_sources(paper, md_source, tokens))
     translate_classification(tokens, renderer, Path(__file__).resolve().parents[1] / "references")
     menu = []
     count = 0
@@ -215,6 +266,7 @@ header{{border-bottom:1px solid var(--border);background:#fff}} .top{{max-width:
 @media print{{.sidebar,.link-button{{display:none}}body{{background:#fff}}.layout{{display:block}}.article{{border:0;box-shadow:none}}}}
 .article .table-source{{margin:12px 0 0;font-size:13px}}.table-source a{{font-weight:650;text-underline-offset:3px}}.article .table-source+.table-wrap{{margin-top:6px}}
 .article .figure-source{{font-size:13px;font-weight:650;text-underline-offset:3px}}.article .figure-source img{{margin-bottom:4px}}
+.article .claim-source{{display:inline-block;font-size:.88em;text-underline-offset:3px}}
 </style></head><body>
 <header><div class="top"><div class="logo">PAPER INTELLIGENCE<span style="color:#a0b6c7"> / RESEARCH ATLAS</span></div><div class="trace">OFFLINE VIEW · local file · read only</div></div></header>
 <div class="hero"><div class="eyebrow">Research paper / {esc(bib['year'])}</div><h1>{esc(bib['title'])}</h1>
