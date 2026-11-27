@@ -55,11 +55,11 @@
 - **실험(Experiments):** `{§4, Table 2 등}` 또는 `원문 확인 필요`
 
 ## Atlas 분류와 연결 후보
-- **기능 영역:** `{perception, planning_decision, ...}`
-- **세부 토픽:** `{perception.terrain.traversability_estimation, ...}`
-- **접근법 / 환경 / 센서:** `{paradigms} / {environments} / {modalities}`
+- **Functional Areas:** `{perception, planning_decision, ...}`
+- **Topics:** `{perception.terrain.traversability_estimation, ...}`
+- **Paradigms / Environments / Modalities:** `{paradigms} / {environments} / {modalities}`
 - **논문 간 연결:** `{대상 노드, 관계 종류, source_verified 또는 ai_inferred, 근거 위치}`
-- **미등록 토픽 후보:** `{topic_candidates}` — 사전 검토 전 Atlas의 확정 분류로 반영 금지
+- **Unregistered Topic Candidates:** `{topic_candidates}` — 사전 검토 전 Atlas의 확정 분류로 반영 금지
 
 ## 출처 및 검토 정보
 - **서지:** `{DOI/arXiv/원문 URL, 수집일}`
@@ -68,7 +68,7 @@
 - **주의:** 원문 전체 확인 여부 / 불명확한 사실 / 권리 상태
 
 <!--
-기본 작성 언어: 한국어. 전문 기술명/모델명/벤치마크명은 원문 영어를 병기한다.
+분류 프로필·축·분류 값·후보 용어는 영어 또는 원문 기술명으로 작성한다. 요약 설명의 기본 작성 언어: 한국어. 전문 기술명/모델명/벤치마크명은 원문 영어를 병기한다.
 핵심 결론은 blockquote의 **핵심 해석:** 형식을 사용하고, 직접 비교 가능한 주요 수치는 Markdown 표로 작성한다. 표에는 실험 조건과 metric 방향(↑/↓)을 적고 과도한 수치 전사는 피한다.
 개인 notes.md 는 절대로 공용 게시·HTML 번들·PPT 입력에 자동 포함하지 않는다.
 팀 메모 team_notes.md 는 별도 파일로 관리하며 공유 승인 후 게시한다.

@@ -19,21 +19,21 @@ function network(edges,seeds,topic) {
   const rail=elem("aside",null,shell);rail.className="map-rail";
   const area=elem("div",null,shell);area.className="map-field";
   const toolsRow=elem("nav",null,area);toolsRow.className="map-tools";
-  elem("h3","논문 찾기",rail);
-  const finder=elem("input",null,rail);finder.type="search";finder.placeholder="예: π0, ACT";finder.setAttribute("aria-label","지도 안에서 논문 찾기");
-  const colorLabel=elem("label","노드 색상",rail), colorMode=elem("select",null,colorLabel);
-  for(const [v,l] of [["topic","선택 주제 / 배경 연구"],["year","출판 연도"]])elem("option",l,colorMode).value=v;
-  elem("h3","연결 단계",rail);
-  const depth=elem("select",null,rail);depth.setAttribute("aria-label","선택 노드의 이웃 범위");
-  for(const n of [1,2,3])elem("option",n+"단계 이웃 강조",depth).value=n;
-  const spreadLabel=elem("label","배치 간격",rail),spread=elem("input",null,spreadLabel);spread.type="range";spread.min=65;spread.max=140;spread.value=100;
-  const rankTitle=elem("h3","연결이 많은 논문",rail),results=elem("div",null,rail);
+  elem("h3","Find papers",rail);
+  const finder=elem("input",null,rail);finder.type="search";finder.placeholder="e.g. π0, ACT";finder.setAttribute("aria-label","Find papers in this map");
+  const colorLabel=elem("label","Node color",rail), colorMode=elem("select",null,colorLabel);
+  for(const [v,l] of [["topic","Selected topic / background work"],["year","Publication year"]])elem("option",l,colorMode).value=v;
+  elem("h3","Neighborhood depth",rail);
+  const depth=elem("select",null,rail);depth.setAttribute("aria-label","Selected node neighborhood");
+  for(const n of [1,2,3])elem("option",n+"-hop neighbors",depth).value=n;
+  const spreadLabel=elem("label","Layout spacing",rail),spread=elem("input",null,spreadLabel);spread.type="range";spread.min=65;spread.max=140;spread.value=100;
+  const rankTitle=elem("h3","Highly connected papers",rail),results=elem("div",null,rail);
   const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
   const make=(tag,attrs,parent,label)=>{const n=document.createElementNS(svg.namespaceURI,tag);
     for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);
     if(label!==undefined)n.textContent=label;parent.append(n);return n;};
   const attr=(n,k,v)=>n.setAttribute(k,v);
-  attr(svg,"viewBox","0 0 "+W+" "+H);attr(svg,"role","group");attr(svg,"aria-label",topic+" 논문 네트워크");
+  attr(svg,"viewBox","0 0 "+W+" "+H);attr(svg,"role","group");attr(svg,"aria-label",topic+" paper network");
   attr(svg,"width",W);attr(svg,"height",H);attr(svg,"font-family","system-ui, sans-serif");
   svg.style="max-width:100%;height:auto;display:block;touch-action:none;user-select:none;cursor:grab";
   area.append(svg);
@@ -69,11 +69,11 @@ function network(edges,seeds,topic) {
   function listMatches(){
     const q=finder.value.trim().normalize("NFKC").toLowerCase();results.replaceChildren();
     const hits=ids.filter(id=>(graphPaperName(byID.get(id))+" "+byID.get(id).title).normalize("NFKC").toLowerCase().includes(q));
-    rankTitle.textContent=q?"검색 결과 · "+hits.length:"연결이 많은 논문";
+    rankTitle.textContent=q?"Search results · "+hits.length:"Highly connected papers";
     for(const id of hits.slice(0,25))button(results,graphPaperName(byID.get(id))+" · "+neighbors.get(id).size,()=>{
       const [x,y]=positions.get(id);dx=cx-x*scale;dy=cy-y*scale;camera();pin(id);
     });
-    if(!hits.length)elem("p","일치하는 논문이 없습니다.",results);
+    if(!hits.length)elem("p","No matching papers.",results);
   }
   finder.oninput=listMatches;
   const same=new Map();
@@ -109,8 +109,8 @@ function network(edges,seeds,topic) {
   }
   const textAt=(x,y,size,weight,txt,fill=ink)=>make("text",{x,y,"font-size":size,"font-weight":weight,fill},svg,txt);
   textAt(26,28,12,700,"RESEARCH ATLAS   /   "+(model.draft?"LOCAL DRAFT":"REVIEWED"),muted);
-  textAt(26,60,27,720,topic+"  ·  논문 관계망");
-  textAt(685,56,15,550,ids.length+"편   /   "+edges.length+"개 연결");
+  textAt(26,60,27,720,topic+"  ·  Paper network");
+  textAt(685,56,15,550,ids.length+" papers   /   "+edges.length+" relationships");
   make("line",{x1:24,x2:896,y1:462,y2:462,stroke:"#c5d7cf"},svg);
   const kinds=[...new Set(edges.map(e=>e.evidence.kind))];
   types.forEach((r,i)=>{const x=28+(i%5)*174,y=490+Math.floor(i/5)*20;
@@ -121,11 +121,11 @@ function network(edges,seeds,topic) {
     for(const [id,c] of cores)attr(c,"fill",colorMode.value==="year"?yearColors[years.indexOf(byID.get(id).year)%yearColors.length]:seeds.has(id)?accent:muted);
     legend.replaceChildren();
     if(colorMode.value==="year")years.forEach((y,i)=>make("tspan",{fill:yearColors[i%yearColors.length]},legend,"● "+y+"   "));
-    else make("tspan",{},legend,"청록: 선택 주제   ·   회색: 연결된 배경 연구   ");
-    make("tspan",{},legend," |   "+kinds.map(k=>k==="source_verified"?"실선: 원문 확인":"점선: AI 제안").join("   "));
+    else make("tspan",{},legend,"Teal: selected topic   ·   Gray: related background work   ");
+    make("tspan",{},legend," |   "+kinds.map(k=>k==="source_verified"?"Solid: source verified":"Dashed: AI inferred").join("   "));
   }
   colorMode.onchange=recolor;recolor();
-  if(archive.proposal?.profile===key)textAt(28,564,13,500,"프로필 배정은 검토 전 초안 · 노드 크기는 이 지도 안의 이웃 수를 반영합니다.",muted);
+  if(archive.proposal?.profile===key)textAt(28,564,13,500,"Profile assignments are unreviewed drafts · node size reflects neighbors in this map.",muted);
   const coord=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
   function zoom(f,x=cx,y=cy){const s=Math.min(5,Math.max(.15,scale*f));dx=x-(x-dx)*s/scale;dy=y-(y-dy)*s/scale;scale=s;camera();}
   svg.addEventListener("wheel",e=>{e.preventDefault();const p=coord(e);zoom(Math.exp(-Math.sign(e.deltaY)*.14),p.x,p.y);},{passive:false});
@@ -139,11 +139,11 @@ function network(edges,seeds,topic) {
   function finish(){if(drag?.moved){suppress=true;setTimeout(()=>{suppress=false;},0);}drag=null;highlight(hover||pinned);}
   svg.onpointerup=svg.onpointercancel=finish;
   svg.onpointerleave=()=>{if(drag&&!drag.moved)finish();};
-  button(toolsRow,"− 축소",()=>zoom(1/1.25));button(toolsRow,"+ 확대",()=>zoom(1.25));
+  button(toolsRow,"− Zoom out",()=>zoom(1/1.25));button(toolsRow,"+ Zoom in",()=>zoom(1.25));
   let frame=0,ticks=0;
   const velocity=new Map(ids.map(id=>[id,[0,0]]));
-  const motion=button(toolsRow,"자동 배치",()=>{if(frame)halt();else run();});
-  function halt(){cancelAnimationFrame(frame);frame=0;motion.textContent="자동 배치";motion.setAttribute("aria-pressed","false");}
+  const motion=button(toolsRow,"Auto layout",()=>{if(frame)halt();else run();});
+  function halt(){cancelAnimationFrame(frame);frame=0;motion.textContent="Auto layout";motion.setAttribute("aria-pressed","false");}
   function step(){
     if(!svg.isConnected || ++ticks>190){halt();return;}
     const gap=Number(spread.value)/100, damp=.76;
@@ -160,11 +160,11 @@ function network(edges,seeds,topic) {
       if(id!==drag?.node && id!==pinned){p[0]+=Math.max(-5,Math.min(5,v[0]));p[1]+=Math.max(-5,Math.min(5,v[1]));}}
     paint();frame=requestAnimationFrame(step);
   }
-  function run(){halt();ticks=0;motion.textContent="배치 정지";motion.setAttribute("aria-pressed","true");frame=requestAnimationFrame(step);}
+  function run(){halt();ticks=0;motion.textContent="Stop layout";motion.setAttribute("aria-pressed","true");frame=requestAnimationFrame(step);}
   spread.oninput=run;
-  button(toolsRow,"배치 초기화",()=>{halt();spread.value=100;for(const [id,pos] of initial){positions.set(id,[...pos]);velocity.set(id,[0,0]);}scale=baseScale;dx=cx*(1-scale);dy=cy*(1-scale);pinned=hover=null;detail.classList.remove("open");highlight(null);paint();});
-  button(toolsRow,"그림 저장 (SVG)",()=>{const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:"image/svg+xml"}));
+  button(toolsRow,"Reset layout",()=>{halt();spread.value=100;for(const [id,pos] of initial){positions.set(id,[...pos]);velocity.set(id,[0,0]);}scale=baseScale;dx=cx*(1-scale);dy=cy*(1-scale);pinned=hover=null;detail.classList.remove("open");highlight(null);paint();});
+  button(toolsRow,"Save SVG",()=>{const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:"image/svg+xml"}));
     const a=elem("a","",null);a.href=url;a.download="research-network.svg";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
-  elem("p","노드를 선택하면 논문과 이웃이, 선을 선택하면 연결 근거가 보입니다. 휠로 확대하고 배경이나 노드를 끌어 이동하세요.",view).className="map-foot";
+  elem("p","Select a node for its paper and neighbors, or an edge for evidence. Scroll to zoom; drag the background or nodes to move.",view).className="map-foot";
   listMatches();paint();
 }

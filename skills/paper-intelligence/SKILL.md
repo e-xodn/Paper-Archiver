@@ -12,7 +12,7 @@ Turn **one research paper** into a reusable, verified, local Research Atlas pape
 - Input: user-provided PDF (or metadata/abstract only, with explicitly reduced coverage). Never transmit confidential or internal PDFs to remote services without authorization.
 - Output per paper: `papers/<paper_id>/metadata.yaml`, `summary.md`, `preview.html`, `figures/figure_*.png`, and `paper.pdf` if allowed; optionally `review.yaml`, private local `notes.md`, or approved `team_notes.md`.
 - Repository catalog: generated `catalog.html` at the repository root. It is a derived artifact; edit metadata/review records and rebuild it rather than editing the HTML.
-- Language: concise **Korean**, with English technical terms at first use. Avoid excessively long paper summaries.
+- Language: use concise **Korean only for the readable paper summary**, with original scientific terms at first use. Write documentation, UI labels, profiles, axes, classification values and proposals in **English or original scientific terminology**. Classification entries inside the summary also use English. Preserve approved historical records; use the display aliases in `references/display-labels.yaml` for known Korean labels instead of rewriting approval inputs.
 - New records use the **0.3.0 common record** and the local registry in `references/profiles.yaml`. Read [the profile contract](references/profile-contract.md) before selecting or adding profiles. Read original 0.2.0 records without rewriting their taxonomy, IDs or approvals.
 - Every factual or technical statement must be grounded in PDF text/Figure; distinguish **[원문 확인]**, **[AI 해석]**, and **[검토 필요]**.
 - Rights are `unknown` until explicitly checked. Unknown rights do not block private local analysis or the `reviewed` state. Treat PDF/Figure redistribution—even on a company-only network—as a separate access-policy question; follow the organization's subscription, license, and access controls before broad sharing or publication.
@@ -27,7 +27,7 @@ Turn **one research paper** into a reusable, verified, local Research Atlas pape
    python3 scripts/bootstrap_paper.py --pdf /path/to/paper.pdf --repo /path/to/research-atlas \
       --paper-id p-arxiv-2509-11964 --title "Actual verified title" \
       --author "Verified Author 1" --author "Verified Author 2" --year 2026 \
-      --arxiv-id 2509.11964 --profile autonomous-driving@0.2.0
+      --arxiv-id 2509.11964 --profile general@1.0.0
    ```
 
    This initializes safe placeholders; it does **not** perform scientific analysis. Use the correct year and identifiers for the input paper, not the example values.
@@ -60,8 +60,8 @@ Turn **one research paper** into a reusable, verified, local Research Atlas pape
 
 Conduct review one paper at a time. Questions are decision points, not boilerplate: show the relevant content before asking, and wait for the human answer before recording approval.
 
-1. Show the metadata and concise summary, plus validation results. Ask: **“metadata.yaml과 summary.md를 확인해주세요. 수정하거나 보완할 내용이 있습니까?”**
-2. Link the local PDF and `preview.html`. Ask: **“원문과 preview의 설명이 일치합니까? 다른 부분이나 과도한 해석이 있다면 적어주세요.”** Offer to save personal reading observations to `notes.md`, but apply verified corrections to the source files too.
+1. Show the metadata and concise summary, plus validation results. Ask: **“Please review metadata.yaml and summary.md. What should be corrected or expanded?”**
+2. Link the local PDF and `preview.html`. Ask: **“Does the preview accurately describe the source? Please identify any mismatch or overinterpretation.”** Offer to save personal reading observations to `notes.md`, but apply verified corrections to the source files too.
 3. Show the profile ID/version, each assigned axis and its values, and unapproved candidates separately. Ask whether the classification is correct. Keep taxonomy-new ideas in `topic_candidates` until taxonomy review.
 4. For a requested correction, run `manage_review.py ... request-changes --target content|classification --note <note>`, make the correction, rebuild and revalidate, then present the changed result. After the human confirms the fix, run `manage_review.py ... resolve-issue --note <exact-note>`. Do not silently discard an open issue.
 5. After an unambiguous human approval, record each approval:
@@ -71,7 +71,7 @@ Conduct review one paper at a time. Questions are decision points, not boilerpla
    python3 scripts/manage_review.py --paper <paper-dir> --reviewer <human-id> approve --target classification
    ```
 
-6. Summarize validation, both approvals, and remaining issues. Ask: **“이 논문을 로컬 검토 완료 상태로 확정할까요?”** Only an affirmative answer authorizes:
+6. Summarize validation, both approvals, and remaining issues. Ask: **“Shall I finalize this paper as locally reviewed?”** Only an affirmative answer authorizes:
 
    ```bash
    python3 scripts/manage_review.py --paper <paper-dir> --reviewer <human-id> finalize
@@ -103,6 +103,7 @@ The catalog scans `papers/*/metadata.yaml` and provides text search, year/venue/
 
 ## Resources
 
+- `references/display-labels.yaml`: English presentation aliases for historical labels; never modifies stored classifications.
 - `references/analysis_policy.md`: evidence, figures, uncertainty and failure modes. Read for every analysis.
 - `references/metadata.schema.json`, `references/relations.schema.json`, `references/taxonomy.yaml`: legacy 0.2 metadata/taxonomy and unchanged relationship contract.
 - `references/review.schema.json`: local human-review record and approval-history contract.

@@ -1,40 +1,40 @@
 # Keys pin the vocabulary. Publish changes under a NEW version, keeping old entries.
 ai@1.0.0:
-  label: 인공지능 (AI)
+  label: Artificial Intelligence (AI)
   topic_axis: topics
   lane_axis: areas
   axes:
-    areas: {label: 연구 영역}
-    topics: {label: 연구 주제·모델 계열}
-    architectures: {label: 아키텍처}
-    methods: {label: 학습·추론 방법}
+    areas: {label: Research Areas}
+    topics: {label: Topics / Model Families}
+    architectures: {label: Architectures}
+    methods: {label: Learning / Inference Methods}
 general@1.0.0:
-  label: 일반 연구
+  label: General Research
   topic_axis: topics
   lane_axis: disciplines
   axes:
-    disciplines: {label: 학문 분야}
-    topics: {label: 연구 주제}
-    methods: {label: 연구 방법}
+    disciplines: {label: Disciplines}
+    topics: {label: Topics}
+    methods: {label: Methods}
     study_types:
-      label: 연구 유형
-      terms: {theory: 이론, empirical: 실증, simulation: 시뮬레이션, review: 문헌 고찰, resource: 연구 자원}
+      label: Study Types
+      terms: {theory: Theory, empirical: Empirical, simulation: Simulation, review: Review, resource: Research Resource}
 materials@1.0.0:
-  label: 재료과학
+  label: Materials Science
   topic_axis: phenomena
   lane_axis: material_classes
   axes:
-    phenomena: {label: 연구 현상}
-    material_classes: {label: 재료 계열}
-    techniques: {label: 측정·분석 기법}
+    phenomena: {label: Phenomena}
+    material_classes: {label: Material Classes}
+    techniques: {label: Measurement / Analysis Techniques}
 autonomous-driving@0.2.0:
-  label: 자율주행
+  label: Autonomous Driving
   topic_axis: topics
   lane_axis: fields
   axes:
-    fields: {label: 기능 영역}
-    topics: {label: 세부 주제}
-    methods: {label: 방법}
-    paradigms: {label: 접근 방식}
-    environments: {label: 환경}
-    modalities: {label: 센서}
+    fields: {label: Functional Areas}
+    topics: {label: Topics}
+    methods: {label: Methods}
+    paradigms: {label: Paradigms}
+    environments: {label: Environments}
+    modalities: {label: Modalities}

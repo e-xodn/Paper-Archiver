@@ -14,7 +14,7 @@ from urllib.parse import quote
 import yaml
 from jsonschema import Draft202012Validator, FormatChecker
 from PIL import Image
-from research_profiles import SCHEMAS, LEGACY, assignments, registry
+from research_profiles import SCHEMAS, LEGACY, assignments, registry, display_assignments, display_term
 
 ROOT = Path(__file__).resolve().parents[1]
 ID = re.compile(r"p-[a-z0-9][a-z0-9-]{5,63}")
@@ -26,11 +26,11 @@ def safe_file(base, name):
     path = base / name
     for component in [path, *path.parents]:
         if component.is_symlink():
-            raise ValueError("symlink 경로")
+            raise ValueError("Symlink path")
     if not path.is_file():
         raise FileNotFoundError
     if path.stat().st_nlink != 1:
-        raise ValueError("hardlink 입력")
+        raise ValueError("Hardlinked input")
     return path
 
 
@@ -41,7 +41,7 @@ class UniqueYAML(yaml.SafeLoader):
         for key, _ in node.value:
             value = self.construct_object(key, deep=deep)
             if not isinstance(value, str) or value in seen:
-                raise ValueError("YAML 키는 중복 없는 문자열이어야 함")
+                raise ValueError("YAML keys must be unique strings")
             seen.add(value)
         return super().construct_mapping(node, deep=deep)
 
@@ -109,7 +109,7 @@ class Atlas:
         self.args = args
         self.repo = args.repo.absolute()
         if ".." in self.repo.parts or any(path.is_symlink() for path in (self.repo, *self.repo.parents)):
-            raise ValueError("저장소 경로는 symlink 및 상위 경로 이동을 허용하지 않음")
+            raise ValueError("Repository path must not contain symlinks or parent traversal")
         self.output = self.repo / ("atlas-draft" if args.include_drafts else
                                    "atlas-share" if args.share else "atlas")
         self.warnings = []
@@ -163,7 +163,7 @@ class Atlas:
         if name is not None:
             try:
                 if not pattern.fullmatch(name):
-                    raise ValueError("허용 경로 아님")
+                    raise ValueError("Path not allowed")
                 path = safe_file(folder, name)
                 return path, "available"
             except (ValueError, OSError) as exc:
@@ -176,15 +176,15 @@ class Atlas:
         m = load_yaml(safe_file(folder, "metadata.yaml"))
         version = m.get("schema_version") if isinstance(m, dict) else None
         if not isinstance(version,str) or version not in SCHEMAS or m.get("paper_id") != expected:
-            raise ValueError("PI schema version 또는 paper_id 불일치")
+            raise ValueError("PI schema version or paper_id mismatch")
         self.validate(version, m)
         c = m["classification"]
-        groups = assignments(m, self.profiles)
+        groups = display_assignments(assignments(m, self.profiles), self.args.pi / "references")
         path, status = self.asset(folder, m["files"]["summary"], re.compile(r"summary\.md"), "summary", expected)
         summary = path.read_text(encoding="utf-8") if path else None
         approved = self.eligible(folder, m, summary)
         if not approved:
-            self.warn(expected, "사람 검토 미확정 또는 fingerprint 불일치")
+            self.warn(expected, "Human review incomplete or fingerprint mismatch")
         sections = {}
         gap = None
         if summary:
@@ -200,7 +200,7 @@ class Atlas:
                         body = split[0]
                         if len(split) == 2:
                             gap = dict(text=split[1].strip()[:2000], evidence="ai_inferred",
-                                       verification="검증 필요", paper_id=expected)
+                                       verification="needs_verification", paper_id=expected)
                     sections[key] = body.strip()[:2000]
         return {"paper_id": expected, **{k: m["bibliography"][k] for k in ("title", "authors", "year", "identifiers")},
                 "profiles": groups, **{k: groups.get(LEGACY, {}).get(k, []) for k in AXES}, "sections": sections, "gap": gap, "summary_state": status,
@@ -219,10 +219,10 @@ class Atlas:
             if status == "available" and (self.args.share or rights == "restricted"
                                           or (rights == "unknown" and not self.args.include_drafts)):
                 status = "not_available"
-                self.warn(record, f"{label}: 링크 제외 (권리 또는 출력 모드)")
+                self.warn(record, f"{label}: Link excluded (rights or output mode)")
             href = None
             if rights == "unknown" and status == "available":
-                self.warn(record, f"{label}: 권리 미확인 · 개인 열람 링크")
+                self.warn(record, f"{label}: Unverified rights · private review link")
             if path and status == "available":
                 href = quote("../" + path.relative_to(self.repo).as_posix(), safe="/")
                 allowed.add(path.relative_to(folder).as_posix())
@@ -232,7 +232,7 @@ class Atlas:
         if path:
             with path.open("rb") as stream:
                 if hashlib.file_digest(stream, "sha256").hexdigest() != m["source"]["pdf_sha256"]:
-                    self.warn(record, "PDF 지문 불일치")
+                    self.warn(record, "PDF fingerprint mismatch")
                     state = "not_available"
         append("PDF", path, state, paper["rights"])
         for fig in m["figures"]:
@@ -243,7 +243,7 @@ class Atlas:
                         image.verify()
                 except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
                     state = "not_available"
-                    self.warn(record, "Figure: 래스터 이미지 검증 실패")
+                    self.warn(record, "Figure: raster image validation failed")
             append(fig["label"], path, state, fig["rights_status"], fig["caption"])
         path, state = self.asset(folder, m["files"]["preview"], re.compile(r"preview\.html"), "Preview", record)
         if path and not self.args.share:
@@ -252,14 +252,14 @@ class Atlas:
             check.close()
             if not check.valid:
                 state = "not_available"
-                self.warn(record, "Preview: 허용되지 않은 HTML 또는 참조")
+                self.warn(record, "Preview: disallowed HTML or reference")
         append("PI Preview", path, state, paper["rights"])
         return links
 
     def papers(self):
         root = self.repo / "papers"
         if root.is_symlink() or not root.is_dir():
-            raise ValueError("papers 디렉터리 확인 필요")
+            raise ValueError("Missing or invalid papers directory")
         groups = {}
         all_ids = set()
         for folder in sorted(root.iterdir()):
@@ -267,12 +267,12 @@ class Atlas:
                 continue
             all_ids.add(folder.name)
             if folder.is_symlink() or not folder.is_dir():
-                self.warn(folder.name, "논문 폴더 접근 거절")
+                self.warn(folder.name, "Paper folder access denied")
                 continue
             revisions = folder / "revisions"
             locations = [folder] if (folder / "metadata.yaml").exists() or not revisions.is_dir() else []
             if revisions.is_symlink():
-                self.warn(folder.name, "revision symlink 거절")
+                self.warn(folder.name, "Revision symlink rejected")
             elif revisions.is_dir():
                 locations += [r for r in sorted(revisions.iterdir()) if re.fullmatch(r"r\d+", r.name)]
             options = []
@@ -281,7 +281,7 @@ class Atlas:
                 try:
                     paper = self.normalize(location, folder.name)
                     if location != folder and int(location.name[1:]) != paper["revision"]:
-                        raise ValueError("revision 번호 불일치")
+                        raise ValueError("Revision number mismatch")
                     options.append(paper)
                 except (ValueError, OSError, yaml.YAMLError, RecursionError) as exc:
                     reason = str(exc) if type(exc) is ValueError else type(exc).__name__
@@ -294,12 +294,12 @@ class Atlas:
                 if len(matches) == 1:
                     groups[folder.name] = matches[0]
                 else:
-                    self.warn(folder.name, "같은 revision의 여러 원본")
+                    self.warn(folder.name, "Multiple originals for the same revision")
         counts = Counter(key for paper in groups.values() for key in identifiers(paper))
         unique = {}
         for key, paper in groups.items():
             if any(counts[identity] > 1 for identity in identifiers(paper)):
-                self.warn(key, "중복 DOI/arXiv 충돌")
+                self.warn(key, "Duplicate DOI/arXiv conflict")
             else:
                 unique[key] = paper
         return unique, all_ids
@@ -314,7 +314,7 @@ class Atlas:
             except FileNotFoundError:
                 continue
             except (ValueError, OSError):
-                self.warn(key, "관계 파일 접근 거절")
+                self.warn(key, "Relationship file access denied")
                 continue
             for number, line in enumerate(lines, 1):
                 if not line.strip():
@@ -324,19 +324,19 @@ class Atlas:
                     self.validate("relations", edge)
                     evidence, review = edge["evidence"], edge["review"]
                     if review["status"] == "rejected" or (review["status"] != "approved" and not self.args.include_drafts):
-                        raise ValueError("미승인/거절 관계 제외")
+                        raise ValueError("Unapproved/rejected relationship excluded")
                     if review["status"] == "approved" and not review["reviewer_id"].strip():
-                        raise ValueError("검토자 누락")
+                        raise ValueError("Missing reviewer")
                     if evidence["paper_id"] and evidence["paper_id"] not in papers:
-                        raise ValueError("근거 논문 제외 또는 미수집")
+                        raise ValueError("Evidence paper excluded or not collected")
                     if evidence["kind"] == "source_verified" and not evidence["locator"].strip():
-                        raise ValueError("원문 locator 누락")
+                        raise ValueError("Missing source locator")
                     if edge["source_node"].startswith("paper:") and edge["source_node"] != f"paper:{key}":
-                        raise ValueError("관계 출발 논문 불일치")
+                        raise ValueError("Relationship source paper mismatch")
                     for endpoint in (edge["source_node"], edge["target_node"]):
                         kind, node = endpoint.split(":", 1)
                         if kind == "paper" and node in all_ids and node not in papers:
-                            raise ValueError("비공개 또는 제외 논문 참조")
+                            raise ValueError("Reference to a private or excluded paper")
                     edges.append({**edge, "review": review["status"], "origin": paper["origin"]})
                 except (ValueError, RecursionError) as exc:
                     self.warn(key, f"relations:{number}: {exc}")
@@ -344,7 +344,7 @@ class Atlas:
         unique = []
         for edge in edges:
             if counts[edge["edge_id"]] != 1:
-                self.warn(edge["origin"], "중복 edge_id")
+                self.warn(edge["origin"], "Duplicate edge_id")
                 continue
             unique.append(edge)
             for endpoint in (edge["source_node"], edge["target_node"]):
@@ -360,7 +360,7 @@ class Atlas:
             if not isinstance(data, list):
                 raise ValueError
         except (ValueError, OSError):
-            self.warn("discovery", "candidates.json 배열 읽기 실패")
+            self.warn("discovery", "Failed to read candidates.json array")
             return []
         keys = ("candidate_id", "source", "query", "title", "doi", "arxiv_id", "screening_status")
         used = {key for paper in papers.values() for key in identifiers(paper)}
@@ -370,11 +370,11 @@ class Atlas:
             if (not isinstance(item, dict)
                     or any(not isinstance(item.get(key), str) or not item[key].strip() for key in keys[:4])
                     or any(item.get(key) is not None and not isinstance(item[key], str) for key in keys[4:])):
-                self.warn("discovery", "잘못된 후보 형식")
+                self.warn("discovery", "Invalid candidate format")
                 continue
             identity = set(identifiers({"identifiers": item}))
             if item["candidate_id"] in seen or identity & used:
-                self.warn("discovery", "중복 후보 제외")
+                self.warn("discovery", "Duplicate candidate excluded")
                 continue
             seen.add(item["candidate_id"])
             used.update(identity)
@@ -386,27 +386,27 @@ class Atlas:
         if not name:
             return None
         if not self.args.include_drafts or not re.fullmatch(r"[a-z0-9][a-z0-9_-]*\.json", name):
-            raise ValueError("분류 초안은 draft에서만 proposals/ 아래 JSON 파일명으로 지정")
+            raise ValueError("Classification proposals require draft mode and a JSON filename under proposals/")
         data = json.loads(safe_file(self.repo / "proposals", name).read_text(encoding="utf-8"))
         if not isinstance(data, dict) or set(data) != {"profile","topic","papers"}:
-            raise ValueError("분류 초안 구조 오류")
+            raise ValueError("Invalid classification proposal structure")
         key, topic, rows = data["profile"], data["topic"], data["papers"]
         if not isinstance(key,str) or key not in self.profiles or not isinstance(rows,dict) or not rows:
-            raise ValueError("분류 초안 프로필/논문 목록 오류")
+            raise ValueError("Invalid proposal profile or paper list")
         topic_axis = self.profiles[key]["topic_axis"]
         for pid, values in rows.items():
             if pid not in papers or key in papers[pid]["profiles"]:
-                raise ValueError(f"초안 대상 누락 또는 기존 프로필 충돌: {pid}")
+                raise ValueError(f"Missing proposal target or existing profile conflict: {pid}")
             c = dict(profiles={key:values}, review_status="proposed", topic_candidates=[])
             schema = self.schemas["0.3.0"].schema["properties"]["classification"]
             if not Draft202012Validator(schema).is_valid(c):
-                raise ValueError(f"초안 분류 구조 오류: {pid}")
+                raise ValueError(f"Invalid proposal classification structure: {pid}")
             assignments(dict(schema_version="0.3.0",classification=c),self.profiles)
-            papers[pid]["profiles"] = {**papers[pid]["profiles"],key:values}
+            papers[pid]["profiles"] = {**papers[pid]["profiles"], **display_assignments({key: values}, self.args.pi / "references")}
             papers[pid]["proposed_profile"] = key
         if not isinstance(topic,str) or not any(topic in v.get(topic_axis,[]) for v in rows.values()):
-            raise ValueError("분류 초안 시작 주제 누락")
-        return dict(profile=key,topic=topic,count=len(rows))
+            raise ValueError("Missing initial proposal topic")
+        return dict(profile=key,topic=display_term(topic, self.args.pi / "references"),count=len(rows))
 
     def build(self):
         papers, all_ids = self.papers()
@@ -429,7 +429,7 @@ class Atlas:
                      profiles={k: v for k,v in self.profiles.items() if any(k in p["profiles"] for p in papers.values())},
                      draft=self.args.include_drafts, proposal=proposal)
         if self.output.is_symlink():
-            raise ValueError("출력 디렉터리 symlink")
+            raise ValueError("Output directory symlink")
         self.output.mkdir(exist_ok=True)
         template = (ROOT / "assets/atlas.html").read_text(encoding="utf-8")
         embedded = json.dumps(model, ensure_ascii=False).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")

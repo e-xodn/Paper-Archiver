@@ -1,0 +1,113 @@
+# English presentation aliases for historical Korean classification values.
+# These do not change stored records, controlled IDs, meanings, or approvals.
+인공지능 (AI): Artificial Intelligence (AI)
+일반 연구: General Research
+재료과학: Materials Science
+자율주행: Autonomous Driving
+연구 영역: Research Areas
+연구 주제·모델 계열: Topics / Model Families
+아키텍처: Architectures
+학습·추론 방법: Learning / Inference Methods
+학문 분야: Disciplines
+연구 주제: Topics
+연구 방법: Methods
+연구 유형: Study Types
+이론: Theory
+실증: Empirical
+시뮬레이션: Simulation
+문헌 고찰: Review
+연구 자원: Research Resource
+연구 현상: Phenomena
+재료 계열: Material Classes
+측정·분석 기법: Measurement / Analysis Techniques
+기능 영역: Functional Areas
+세부 주제: Topics
+방법: Methods
+접근 방식: Paradigms
+센서: Modalities
+환경: Environments
+환경인식: Perception
+측위·지도작성: Localization & Mapping
+예측: Prediction
+계획·의사결정: Planning & Decision
+제어: Control
+시스템 통합·검증: System Integration & Validation
+지형/노면 분류: Terrain / Surface Classification
+주행가능성·통과가능성 추정: Traversability Estimation
+주행가능영역 분할: Drivable Area Segmentation
+노면 물성 추정: Surface Property Estimation
+의미 분할: Semantic Segmentation
+객체 탐지: Object Detection
+점유 공간 추정: Occupancy Estimation
+장면 표현 학습: Scene Representation Learning
+3D 객체 탐지: 3D Object Detection
+다중 센서 융합: Sensor Fusion
+깊이 추정: Depth Estimation
+포인트 클라우드 처리: Point Cloud Processing
+도메인 적응: Domain Adaptation
+인식 불확실성 추정: Perception Uncertainty Estimation
+악조건 인식 강건성: Perception Robustness in Adverse Conditions
+영상 기반 주행거리 추정: Visual Odometry
+LiDAR 기반 주행거리 추정: LiDAR Odometry
+동시 위치추정 및 지도작성: Simultaneous Localization and Mapping
+복합 센서 측위: Multi-Sensor Localization
+지도 표현: Map Representation
+궤적 예측: Trajectory Prediction
+상호작용 예측: Interaction Prediction
+미래 점유 예측: Occupancy Forecasting
+예측 불확실성: Prediction Uncertainty
+행동 계획: Behavior Planning
+운동 경로 계획: Motion Planning
+학습 기반 계획: Learning-Based Planning
+위험 인지 계획: Risk-Aware Planning
+모델 예측 제어: Model Predictive Control
+학습 기반 제어: Learning-Based Control
+강건 제어: Robust Control
+궤적 추종: Trajectory Tracking
+주행 시스템 구조: Driving System Architecture
+시뮬레이션 검증: Simulation Validation
+안전성 평가: Safety Assurance
+벤치마킹·평가: Benchmarking / Evaluation
+모듈형: Modular
+World Model 기반: World Model
+혼합형: Hybrid
+기타: Other
+미확정: Unconfirmed
+일반 도로: On-Road
+오프로드: Off-Road
+비정형 환경: Unstructured
+혼합 환경: Mixed
+불명: Unknown
+카메라: Camera
+열화상: Thermal
+다중 센서: Multimodal
+생성 모델링: Generative Modeling
+흐름 매칭: Flow Matching
+조건부 벡터장 회귀: Conditional Vector Field Regression
+머신러닝: Machine Learning
+연속 정규화 흐름: Continuous Normalizing Flows
+로봇 학습: Robot Learning
+모방학습 정책: Imitation Learning Policies
+조건부 행동 확산: Conditional Action Diffusion
+이동 지평 제어: Receding Horizon Control
+로봇공학: Robotics
+생성형 로봇 정책: Generative Robot Policies
+시연 기반 로봇 조작: Demonstration-Based Robot Manipulation
+조건부 잡음 제거 확산: Conditional Denoising Diffusion
+조건부 VAE: Conditional VAE
+행동 청킹: Action Chunking
+시간 앙상블: Temporal Ensembling
+정밀 양팔 조작: Fine-Grained Bimanual Manipulation
+이산 행동 토큰의 자기회귀 예측: Autoregressive Prediction of Discrete Action Tokens
+범용 로봇 조작: General-Purpose Robot Manipulation
+멀티모달 학습: Multimodal Learning
+다중모달 사전학습: Multimodal Pretraining
+과제별 미세조정: Task-Specific Fine-Tuning
+컴퓨터 비전: Computer Vision
+시각·언어 전이학습: Vision-Language Transfer Learning
+SigLIP–Gemma 결합: SigLIP–Gemma Integration
+조건부 흐름 매칭: Conditional Flow Matching
+응집물질물리: Condensed Matter Physics
+상전이: Phase Transitions
+박막: Thin Films
+결정: Crystals

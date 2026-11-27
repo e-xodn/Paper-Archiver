@@ -18,6 +18,6 @@
 ## 후속 연구 과제
 {저자의 제안과 검토가 필요한 연구 질문을 구분}
 ## Atlas 분류와 연결 후보
-{프로필별 축과 값, 미등록 후보, 연결 근거 및 검토 상태}
+{Profile IDs, axes, values and proposed terms in English or original scientific terminology; distinguish relationship evidence and review status.}
 ## 출처 및 검토 정보
 {논문 식별자, 원문 접근 범위, 권리, 검토 상태}

@@ -12,7 +12,7 @@ from urllib.parse import quote
 
 import fitz
 import yaml
-from research_profiles import registry, assignments
+from research_profiles import registry, assignments, display_assignments, display_labels
 from markdown_it import MarkdownIt
 from markdown_it.token import Token
 
@@ -94,10 +94,10 @@ def link_evidence(tokens, paper, pdf_name, figures):
             for children, j, number, page in reversed(images):
                 url = verified_url(FIGURE_PREFIX + re.escape(number), page)
                 if url:
-                    title = f'근거: Fig. {number} · p.{page}'
+                    title = f'Source: Fig. {number} · p.{page}'
                     anchor = Token('link_open', 'a', 1)
                     anchor.attrs.update(href=url, target='_blank', rel='noopener', title=title,
-                                        **{'class': 'figure-source', 'aria-label': title + ' (PDF 새 탭)'})
+                                        **{'class': 'figure-source', 'aria-label': title + ' (PDF in new tab)'})
                     caption = Token('text', '', 0)
                     caption.content = title + ' ↗'
                     children[j:j+1] = [anchor, children[j], caption, Token('link_close', 'a', -1)]
@@ -107,11 +107,43 @@ def link_evidence(tokens, paper, pdf_name, figures):
                     continue
                 link = Token('html_block', '', 0)
                 link.content = (f'<p class="table-source"><a href="{escape(url, quote=True)}" '
-                                f'target="_blank" rel="noopener" title="로컬 PDF를 새 탭에서 열기">'
-                                f'근거: {escape(label)} · p.{page}</a></p>\n')
+                                f'target="_blank" rel="noopener" title="Open local PDF in a new tab">'
+                                f'Source: {escape(label)} · p.{page}</a></p>\n')
                 tokens.insert(i, link)
     except (RuntimeError, ValueError, OSError):
         return  # Missing/unreadable evidence must not prevent reading the summary.
+
+
+def translate_classification(tokens, renderer, refs):
+    """Translate classification list labels/values in the rendered copy only."""
+    labels = {
+        "승인 프로필": "Approved Profiles", "AI 연구 영역 / 주제": "AI Areas / Topics",
+        "AI 아키텍처": "AI Architectures", "AI 학습·추론 방법": "AI Learning / Inference Methods",
+        "학문 분야": "Disciplines", "연구 주제": "Topics", "연구 방법": "Methods",
+        "연구 유형": "Study Types", "기능 영역": "Functional Areas", "기능 / 토픽": "Fields / Topics",
+        "세부 토픽": "Topics", "접근법 / 환경 / 센서": "Paradigms / Environments / Modalities",
+        "분류 후보": "Classification Candidates", "미등록 토픽 후보": "Unregistered Topic Candidates",
+    }
+    aliases = display_labels(refs)
+    profile_names = {key: spec["label"] for key, spec in registry(refs).items()}
+    active = False
+    for previous, token in zip(tokens, tokens[1:]):
+        if previous.type == "heading_open" and previous.tag == "h2":
+            active = token.content.startswith("Atlas 분류와 연결 후보") or token.content.startswith("Atlas Classification")
+            if active:
+                token.content = "Atlas Classification and Relationship Candidates"
+                token.children = renderer.parseInline(token.content)[0].children
+        if active and token.type == "inline":
+            match = re.match(r"^\*\*(.+?):\*\*", token.content)
+            if match and match[1] in labels:
+                text = token.content.replace(match[1], labels[match[1]], 1)
+                # Only the classification value portion is translated.
+                for old, new in sorted(aliases.items(), key=lambda item: -len(item[0])):
+                    text = text.replace(old, new)
+                for key, name in profile_names.items():
+                    text = text.replace(f"`{key}`", name)
+                token.content = text
+                token.children = renderer.parseInline(text)[0].children
 
 
 def create_html(paper):
@@ -120,6 +152,7 @@ def create_html(paper):
     renderer = MarkdownIt('commonmark', {'html': False, 'linkify': False}).enable('table')
     tokens = renderer.parse(md_source)
     link_evidence(tokens, paper, meta['files']['pdf'], meta['figures'])
+    translate_classification(tokens, renderer, Path(__file__).resolve().parents[1] / "references")
     menu = []
     count = 0
     for i, tok in enumerate(tokens):
@@ -140,24 +173,27 @@ def create_html(paper):
     esc = lambda v: escape(str(v), quote=True)
     bib = meta['bibliography']
     link = meta['files']['pdf']
-    pdf_link = (f'<a class="link-button" href="{esc(link)}" target="_blank" rel="noopener">PDF 원문 보기 <span>↗</span></a>'
-                if link else '<span class="pill muted">PDF 미보관</span>')
+    pdf_link = (f'<a class="link-button" href="{esc(link)}" target="_blank" rel="noopener">Open source PDF <span>↗</span></a>'
+                if link else '<span class="pill muted">PDF not retained</span>')
     profiles = registry(Path(__file__).resolve().parents[1] / "references")
-    groups = assignments(meta, profiles)
+    groups = display_assignments(assignments(meta, profiles), Path(__file__).resolve().parents[1] / "references")
     tags = [tag for key, values in groups.items() for tag in
             [profiles[key]["label"], *[profiles[key]["axes"][axis].get("terms", {}).get(v, v)
                                       for axis, terms in values.items() for v in terms]]]
     tags_html = ''.join(f'<span class="pill">{esc(tag)}</span>' for tag in tags[:11])
+    profile_details = '<details class="profile-details"><summary>Profile details</summary><ul>' + ''.join(
+        f'<li>{esc(profiles[key]["label"])} · <code>{esc(key)}</code></li>' for key in groups) + '</ul></details>'
+
     toc_html = ''.join(f'<a href="#{esc(id_)}" class="toc-link">{esc(label)}</a>' for label,id_ in menu)
     status = esc(meta['analysis']['status'])
-    source_access = '원문 전체' if meta['source']['access']=='full_text' else '초록만'
+    source_access = 'Full text' if meta['source']['access']=='full_text' else 'Abstract only'
     rights = esc(meta['source']['rights_status'])
     figures = meta['figures']
-    figure_note = (f'{len(figures)}개 Figure 기록 · 권리 확인 전 외부 재배포 금지'
-                   if figures else '추출된 Figure 없음 · 원문 페이지 참조')
+    figure_note = (f'{len(figures)} figure records · verify rights before redistribution'
+                   if figures else 'No extracted figures · see source pages')
     # Escape user-controlled content at all HTML template injection points; Markdown is html=False.
     result=f'''<!doctype html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light"><title>{esc(bib['title'])} · Paper Intelligence</title>
@@ -183,9 +219,9 @@ header{{border-bottom:1px solid var(--border);background:#fff}} .top{{max-width:
 <header><div class="top"><div class="logo">PAPER INTELLIGENCE<span style="color:#a0b6c7"> / RESEARCH ATLAS</span></div><div class="trace">OFFLINE VIEW · local file · read only</div></div></header>
 <div class="hero"><div class="eyebrow">Research paper / {esc(bib['year'])}</div><h1>{esc(bib['title'])}</h1>
 <p class="subtitle">{esc(', '.join(bib['authors']))}</p>
-<div class="tagline">{tags_html}</div><div class="action-row">{pdf_link}<span class="trace">{esc(source_access)} · {status} · rights: {rights}</span></div></div>
+<div class="tagline">{tags_html}</div><div class="action-row">{pdf_link}<span class="trace">{esc(source_access)} · {status} · rights: {rights}</span></div>{profile_details}</div>
 <div class="layout"><aside class="sidebar"><div class="toc-title">Contents</div>{toc_html}</aside>
-<main class="article">{content}</main></div>
+<main class="article" lang="ko">{content}</main></div>
 <div class="foot">{esc(meta['paper_id'])} · schema {esc(meta['schema_version'])} · {esc(figure_note)} · Generated locally. For research review, not peer verification.</div>
 </body></html>'''
     return result

@@ -19,7 +19,7 @@ def registry(refs):
     if tax["taxonomy_version"] != "0.2.0":
         raise ValueError("Unsupported legacy taxonomy version")
     axes = profiles[LEGACY]["axes"]
-    axes["fields"]["terms"] = {k: v["label_ko"] for k, v in tax["areas"].items()}
+    axes["fields"]["terms"] = {k: v["label_en"] for k, v in tax["areas"].items()}
     topics = {}
     for area, item in tax["areas"].items():
         topics.update({f"{area}.{k}": v for k, v in item.get("topics", {}).items()})
@@ -40,6 +40,11 @@ def registry(refs):
             if "terms" in spec and not all(isinstance(k,str) and isinstance(v,str)
                                            for k,v in spec["terms"].items()):
                 raise ValueError(f"Invalid terms: {key}/{axis}")
+    # Translate labels only; controlled term IDs and stored assignments stay intact.
+    for profile in profiles.values():
+        for spec in profile["axes"].values():
+            if "terms" in spec:
+                spec["terms"] = {k: display_term(v, refs) for k, v in spec["terms"].items()}
     return profiles
 
 
@@ -65,3 +70,29 @@ def assignments(meta, profiles):
                                  for t in values.get("topics", [])):
             raise ValueError("Topic requires its parent field")
     return groups
+
+
+@lru_cache(maxsize=8)
+def display_labels(refs):
+    """Load optional, data-only aliases; older PI installations remain readable."""
+    path = Path(refs) / "display-labels.yaml"
+    if not path.is_file():
+        return {}
+    labels = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(labels, dict) or not all(isinstance(k, str) and isinstance(v, str)
+                                                for k, v in labels.items()):
+        raise ValueError("Invalid classification display labels")
+    return labels
+
+
+def display_term(value, refs):
+    """Translate known historical labels; preserve original scientific names."""
+    return display_labels(refs).get(value, value)
+
+
+def display_assignments(groups, refs):
+    """Project free-form labels for display, without touching approval inputs."""
+    profiles = registry(refs)
+    return {key: {axis: list(dict.fromkeys(
+        term if "terms" in profiles[key]["axes"][axis] else display_term(term, refs)
+        for term in terms)) for axis, terms in axes.items()} for key, axes in groups.items()}

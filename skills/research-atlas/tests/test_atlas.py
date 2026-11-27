@@ -174,7 +174,7 @@ class AtlasTest(unittest.TestCase):
         _, data = model(self.repo,"atlas-draft")
         self.assertEqual(report["papers"],5)
         paper = next(p for p in data["papers"] if p["paper_id"]==m["paper_id"])
-        self.assertEqual(paper["profiles"],groups)
+        self.assertEqual(paper["profiles"], {**groups, "materials@1.0.0": {"phenomena": ["Phase Transitions"]}})
         self.assertEqual(set(data["profiles"]),set(groups)|{"autonomous-driving@0.2.0"})
         self.assertEqual(data["profiles"]["materials@1.0.0"]["topic_axis"],"phenomena")
         self.assertEqual(Atlas(args(self.repo)).build()["papers"],3)
@@ -185,6 +185,27 @@ class AtlasTest(unittest.TestCase):
         self.assertTrue(any("Unknown controlled term" in w["message"] for w in report["warnings"]))
         self.assertEqual((PI/"scripts/research_profiles.py").read_bytes(),
                          (Path(__file__).resolve().parents[1]/"scripts/research_profiles.py").read_bytes())
+
+    def test_english_projection_preserves_approval(self):
+        folder, meta = fixture(self.repo, 20)
+        meta["schema_version"] = "0.3.0"
+        meta["classification"] = dict(profiles={"ai@1.0.0": {"areas": ["로봇 학습"],
+            "topics": ["모방학습 정책"], "architectures": ["Transformer"]}},
+            review_status="reviewed", topic_candidates=[])
+        write(folder/"metadata.yaml", meta)
+        review = yaml.safe_load((folder/"review.yaml").read_text())
+        review["classification_review"]["fingerprint"] = digest({k:v for k,v in meta["classification"].items()
+                                                                  if k != "review_status"})
+        write(folder/"review.yaml", review)
+        before = {name: (folder/name).read_bytes() for name in ("metadata.yaml", "summary.md", "review.yaml")}
+        Atlas(args(self.repo)).build()
+        _, data = model(self.repo, "atlas")
+        paper = next(p for p in data["papers"] if p["paper_id"] == meta["paper_id"])
+        self.assertTrue(paper["approved"])
+        self.assertEqual(paper["profiles"]["ai@1.0.0"]["areas"], ["Robot Learning"])
+        self.assertEqual(paper["profiles"]["ai@1.0.0"]["topics"], ["Imitation Learning Policies"])
+        self.assertEqual(paper["profiles"]["ai@1.0.0"]["architectures"], ["Transformer"])
+        self.assertTrue(all((folder/name).read_bytes() == content for name, content in before.items()))
 
     def test_injection_and_notes(self):
         Atlas(args(self.repo)).build()
@@ -228,7 +249,7 @@ class AtlasTest(unittest.TestCase):
         write(folder/"metadata.yaml",meta)
         report = Atlas(args(self.repo,draft=True)).build()
         self.assertEqual(report["papers"],2)
-        self.assertEqual(sum("중복 DOI" in w["message"] for w in report["warnings"]),2)
+        self.assertEqual(sum("Duplicate DOI" in w["message"] for w in report["warnings"]),2)
 
     def test_bad_relation_and_preview(self):
         path = self.head/"relations.jsonl"
@@ -239,7 +260,7 @@ class AtlasTest(unittest.TestCase):
         (self.head/"preview.html").write_text('<a href="javascript:alert(1)">bad</a>')
         report = Atlas(args(self.repo,draft=True)).build()
         self.assertEqual(report["edges"],3)
-        self.assertTrue(any("허용되지" in w["message"] for w in report["warnings"]))
+        self.assertTrue(any("disallowed" in w["message"] for w in report["warnings"]))
 
 
 def benchmark():
@@ -277,16 +298,16 @@ const choose = key => {picker.value=key; picker.dispatchEvent(new Event("change"
 choose("materials@1.0.0");
 const view=document.querySelector("#view");
 find(view,"전이").click();
-if (!view.textContent.includes("합성 연구 99") || document.querySelector("#filters").textContent.includes("오프로드")) throw Error("materials scope");
-find(document.querySelector("#views"),"분류 지도").click();
-if (!view.textContent.includes("연구 현상") || !view.textContent.includes("전이")) throw Error("materials map");
+if (!view.textContent.includes("합성 연구 99") || document.querySelector("#filters").textContent.includes("Off-road")) throw Error("materials scope");
+find(document.querySelector("#views"),"Classification Map").click();
+if (!view.textContent.includes("Phenomena") || !view.textContent.includes("전이")) throw Error("materials map");
 choose("general@1.0.0");
 find(view,"A.B").click();
 if (!view.textContent.includes("합성 연구 99")) throw Error("literal topic");
 choose("autonomous-driving@0.2.0");
 const navigation=document.querySelector("#views"),
       detail=document.querySelector("#detail"), search=document.querySelector("input[type=search]");
-find(navigation,"논문 목록").click();
+find(navigation,"Paper List").click();
 const startFilter = performance.now();
 search.value = "합성 연구 99"; search.dispatchEvent(new Event("input"));
 const filterMs = performance.now()-startFilter;

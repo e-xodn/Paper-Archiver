@@ -115,7 +115,7 @@ def test():
         text=(paper/'preview.html').read_text(encoding='utf-8')
         assert '<h2 ' in text and 'file://' not in text and '<script src=' not in text
         assert '<div class="table-wrap"><table>' in text and 'Score ↑</th>' in text
-        assert 'href="paper.pdf#page=1"' in text and '근거: Table I · p.1' in text
+        assert 'href="paper.pdf#page=1"' in text and 'Source: Table I · p.1' in text
         assert '<img ' not in text # figure-absent papers must not show fabricated images
         (paper/'notes.md').write_text('PRIVATE MEMO DO NOT PUBLISH',encoding='utf-8')
         command('build_preview.py','--paper',paper)

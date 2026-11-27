@@ -31,6 +31,7 @@
 !/skills/paper-intelligence/tests/test_smoke.py
 # Paper Lookup is a third-party dependency; see the upstream link in README.md.
 /skills/paper-lookup/
+!/skills/research-atlas/README.md
 !/skills/research-atlas/SKILL.md
 !/skills/research-atlas/agents/openai.yaml
 !/skills/research-atlas/assets/atlas.html
@@ -40,3 +41,4 @@
 !/skills/research-atlas/scripts/build_atlas.py
 !/skills/research-atlas/scripts/research_profiles.py
 !/skills/research-atlas/tests/test_atlas.py
+!/skills/paper-intelligence/references/display-labels.yaml
