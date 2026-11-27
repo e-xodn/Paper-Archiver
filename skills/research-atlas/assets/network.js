@@ -1,4 +1,5 @@
 // Inlined into the offline Atlas by its builder; paper strings are text, never markup.
+let networkSize=null, networkSizeObserver=null;
 function network(edges,seeds,topic) {
   const pairs=edges.map(endpoints), ids=[...new Set([...seeds,...pairs.flat()])];
   const neighbors=new Map(ids.map(id=>[id,new Set()]));
@@ -35,14 +36,14 @@ function network(edges,seeds,topic) {
   const attr=(n,k,v)=>n.setAttribute(k,v);
   attr(svg,"viewBox","0 0 "+W+" "+H);attr(svg,"role","group");attr(svg,"aria-label",topic+" paper network");
   attr(svg,"width",W);attr(svg,"height",H);attr(svg,"font-family","system-ui, sans-serif");
-  svg.style="max-width:100%;height:auto;display:block;touch-action:none;user-select:none;cursor:grab";
+  svg.style="max-width:100%;display:block;touch-action:none;user-select:none;cursor:grab";
   area.append(svg);
   const bg="#10242d",ink="#eff9f8",accent="#59d6bc",muted="#acc7d1";
   const palette={uses:"#68cbb7",contrasts_with:"#e9aa68",extends:"#80acf3",builds_on:"#c099ee",addresses:"#74bdad",related_topic:"#e0a967",cites:"#9aafe0",combines_with:"#e790af"};
   const color=e=>palette[e.relation]||"#516776";
-  make("rect",{width:W,height:H,rx:18,fill:bg},svg);
+  const back=make("rect",{width:W,height:H,rx:18,fill:bg},svg);
   const defs=make("defs",{},svg), clip=make("clipPath",{id:"net-clip"},defs);
-  make("rect",{x:0,y:76,width:W,height:376},clip);
+  const plotClip=make("rect",{x:0,y:76,width:W,height:376},clip);
   const stage=make("g",{"clip-path":"url(#net-clip)"},svg), world=make("g",{},stage);
   const types=[...new Set(edges.map(e=>e.relation))].sort();
   types.forEach((r,i)=>{const marker=make("marker",{id:"net-arrow-"+i,viewBox:"0 0 10 10",refX:9,refY:5,markerWidth:5,markerHeight:5,orient:"auto"},defs);
@@ -92,8 +93,8 @@ function network(edges,seeds,topic) {
     cores.set(id,make("circle",{r:radius(id),fill:seed?accent:muted},g));
     const top=positions.get(id)[1]<cy-90 && Math.abs(positions.get(id)[0]-cx)<90;
     const label=(y,size,weight,txt)=>make("text",{x:top?radius(id)+14:0,y,"text-anchor":top?"start":"middle","font-weight":weight,"font-size":size,fill:ink,stroke:bg,"stroke-width":5,"paint-order":"stroke"},g,txt);
-    label(top?1:radius(id)+23,18,680,graphPaperName(p));
-    label(top?21:radius(id)+42,13,450,[p.year,...values(p,topicAxis).slice(0,1).map(v=>labelFor(topicAxis,v))].join(" · "));
+    label(top?1:radius(id)+19,16,680,graphPaperName(p));
+    label(top?18:radius(id)+36,13,450,[p.year,...values(p,topicAxis).slice(0,1).map(v=>labelFor(topicAxis,v))].join(" · "));
     nodeEls.set(id,g);activateGraphItem(g,()=>{if(!suppress)pin(id);});
     g.onpointerenter=()=>{if(!drag){hover=id;highlight(id);}};
     g.onpointerleave=()=>{hover=null;if(!drag)highlight(pinned);};
@@ -107,14 +108,15 @@ function network(edges,seeds,topic) {
       attr(hit,"d",d);attr(line,"d",d);});
     camera();
   }
-  const textAt=(x,y,size,weight,txt,fill=ink)=>make("text",{x,y,"font-size":size,"font-weight":weight,fill},svg,txt);
+  const heading=make("g",{},svg), footer=make("g",{},svg);
+  const textAt=(x,y,size,weight,txt,fill=ink)=>make("text",{x,y,"font-size":size,"font-weight":weight,fill},y<76?heading:footer,txt);
   textAt(26,28,12,700,"RESEARCH ATLAS   /   "+(model.draft?"LOCAL DRAFT":"REVIEWED"),muted);
-  textAt(26,60,27,720,topic+"  ·  Paper network");
-  textAt(685,56,15,550,ids.length+" papers   /   "+edges.length+" relationships");
-  make("line",{x1:24,x2:896,y1:462,y2:462,stroke:"#c5d7cf"},svg);
+  textAt(26,55,20,720,topic+"  ·  Paper network");
+  const count=textAt(685,55,14,550,ids.length+" papers   /   "+edges.length+" relationships");
+  const rule=make("line",{x1:24,x2:896,y1:462,y2:462,stroke:"#c5d7cf"},footer);
   const kinds=[...new Set(edges.map(e=>e.evidence.kind))];
   types.forEach((r,i)=>{const x=28+(i%5)*174,y=490+Math.floor(i/5)*20;
-    make("line",{x1:x,x2:x+22,y1:y-5,y2:y-5,stroke:palette[r]||"#516776","stroke-width":3},svg);
+    make("line",{x1:x,x2:x+22,y1:y-5,y2:y-5,stroke:palette[r]||"#516776","stroke-width":3},footer);
     textAt(x+28,y,14,600,relationshipNames[r]||r);});
   const legend=textAt(28,540,14,500,"",muted);
   function recolor(){
@@ -129,7 +131,7 @@ function network(edges,seeds,topic) {
   const coord=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
   function zoom(f,x=cx,y=cy){const s=Math.min(5,Math.max(.15,scale*f));dx=x-(x-dx)*s/scale;dy=y-(y-dy)*s/scale;scale=s;camera();}
   svg.addEventListener("wheel",e=>{e.preventDefault();const p=coord(e);zoom(Math.exp(-Math.sign(e.deltaY)*.14),p.x,p.y);},{passive:false});
-  svg.onpointerdown=e=>{if(e.button!==0)return;const p=coord(e);if(p.y<76||p.y>452)return;
+  svg.onpointerdown=e=>{if(e.button!==0)return;const p=coord(e);if(p.y<plotClip.y.baseVal.value||p.y>plotClip.y.baseVal.value+plotClip.height.baseVal.value)return;
     drag={pointer:e.pointerId,node:e.target.closest("[data-node]")?.dataset.node,x:p.x,y:p.y,down:p,moved:false};};
   svg.onpointermove=e=>{if(!drag||e.pointerId!==drag.pointer)return;const p=coord(e);
     if(!drag.moved && Math.hypot(p.x-drag.down.x,p.y-drag.down.y)<4)return;
@@ -163,6 +165,58 @@ function network(edges,seeds,topic) {
   function run(){halt();ticks=0;motion.textContent="Stop layout";motion.setAttribute("aria-pressed","true");frame=requestAnimationFrame(step);}
   spread.oninput=run;
   button(toolsRow,"Reset layout",()=>{halt();spread.value=100;for(const [id,pos] of initial){positions.set(id,[...pos]);velocity.set(id,[0,0]);}scale=baseScale;dx=cx*(1-scale);dy=cy*(1-scale);pinned=hover=null;detail.classList.remove("open");highlight(null);paint();});
+  // Change the extent around the current camera, not the zoom or node positions.
+  function fitFrame(){
+    let w=W,h=H;
+    if(networkSize){
+      const box=svg.getBoundingClientRect();
+      const unit=Math.min(networkSize.unit,box.width/W,box.height/360);
+      if(!(unit>0))return;
+      w=box.width/unit;h=box.height/unit;
+    }
+    const x=(W-w)/2,y=(H-h)/2;
+    attr(svg,"viewBox",[x,y,w,h].join(" "));
+    attr(svg,"width",w);attr(svg,"height",h);
+    for(const [rect,top,height] of [[back,y,h],[plotClip,y+76,h-204]]){
+      attr(rect,"x",x);attr(rect,"y",top);attr(rect,"width",w);attr(rect,"height",height);
+    }
+    attr(heading,"transform","translate("+x+" "+y+")");attr(count,"x",w-235);
+    attr(footer,"transform","translate("+x+" "+(-y)+")");attr(rule,"x2",w-24);
+  }
+  function applySize(){
+    shell.classList.toggle("manual-size",!!networkSize);
+    if(networkSize){
+      shell.style.setProperty("--map-width",networkSize.w+"px");
+      shell.style.setProperty("--map-height",networkSize.h+"px");
+    }else{
+      shell.style.removeProperty("--map-width");shell.style.removeProperty("--map-height");
+    }
+    fitFrame();
+  }
+  function resize(w,h){
+    const available=view.clientWidth;
+    networkSize={unit:networkSize?.unit||svg.getScreenCTM().a,
+      w:Math.min(available,Math.max(480,w)), h:Math.max(240,Math.min(innerHeight,h))};
+    applySize();
+  }
+  button(toolsRow,"Reset size",()=>{networkSize=null;applySize();});
+  const grip=elem("button","⤡",shell);grip.type="button";grip.className="map-grip";
+  grip.title="Resize map: drag or use arrow keys";grip.setAttribute("aria-label",grip.title);
+  let sizing=null;
+  grip.onpointerdown=e=>{
+    if(e.button!==0||sizing)return;
+    sizing={id:e.pointerId,x:e.clientX,y:e.clientY,w:shell.offsetWidth,h:svg.getBoundingClientRect().height};
+    grip.setPointerCapture(e.pointerId);
+  };
+  grip.onpointermove=e=>{if(sizing?.id===e.pointerId)resize(sizing.w+e.clientX-sizing.x,sizing.h+e.clientY-sizing.y);};
+  grip.onpointerup=grip.onpointercancel=grip.onlostpointercapture=()=>{sizing=null;};
+  grip.onkeydown=e=>{
+    const delta={ArrowLeft:[-32,0],ArrowRight:[32,0],ArrowUp:[0,-32],ArrowDown:[0,32]}[e.key];
+    if(delta){e.preventDefault();resize(shell.offsetWidth+delta[0],svg.getBoundingClientRect().height+delta[1]);}
+  };
+  applySize();
+  networkSizeObserver=new ResizeObserver(()=>{if(networkSize)fitFrame();});
+  networkSizeObserver.observe(svg);
   button(toolsRow,"Save SVG",()=>{const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:"image/svg+xml"}));
     const a=elem("a","",null);a.href=url;a.download="research-network.svg";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
   elem("p","Select a node for its paper and neighbors, or an edge for evidence. Scroll to zoom; drag the background or nodes to move.",view).className="map-foot";

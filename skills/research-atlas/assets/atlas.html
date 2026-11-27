@@ -23,11 +23,17 @@ summary{cursor:pointer}li{margin:.35rem 0}a{color:#00605e}
 .year{font-weight:bold;color:#194f4c}.muted{color:#465e5e}
 @media(max-width:900px){.layout{grid-template-columns:1fr}#detail{position:static;max-height:none}}
 @media print{header{background:white;color:black;padding:0}nav,.filters,#pages{display:none}.layout{display:block}.panel{break-inside:avoid;border:0}.graph{overflow:visible}.graph svg{min-width:0;max-width:100%;height:auto}#detail{position:static;max-height:none;overflow:visible}}
-.map-shell{display:grid;grid-template-columns:245px minmax(0,1fr);background:#10242d;color:#edf8fa;border-radius:14px;overflow:hidden}
-.map-rail{background:#172f39;padding:18px;overflow:auto;max-height:78vh}.map-rail h3{font-size:1rem;margin:.8rem 0}.map-rail input,.map-rail select{width:100%;margin:.4rem 0;color:#19353e}.map-rail button{display:block;text-align:left;background:transparent;color:#e3f0ee;border-color:#56717a;margin:.35rem 0;width:100%;font-size:.86rem}.map-rail p{font-size:.82rem;color:#b6cdd2}
-.map-field{min-width:0;position:relative;display:grid;align-content:center;background:#10242d}.map-field svg{width:100%;height:auto;display:block}.map-tools{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;margin:0;padding:8px 12px;background:#19343e}.map-tools button{background:#203f49;color:#f2fcff;border-color:#57747b;font-size:.84rem}.map-tools button[aria-pressed=true]{background:#9ee8dc;color:#123839}
+.map-shell{--plot-height:clamp(360px,calc(100vh - 19rem),580px);display:grid;grid-template-columns:14rem minmax(0,1fr);max-width:calc(14rem + 920px);background:#10242d;color:#edf8fa;border-radius:12px;overflow:hidden}
+.map-rail{background:#172f39;padding:12px;overflow:auto;max-height:calc(var(--plot-height) + 44px);font-size:.875rem}.map-rail h3{font-size:.9rem;margin:.6rem 0}.map-rail input,.map-rail select{width:100%;margin:.25rem 0;color:#19353e}.map-rail button{display:block;text-align:left;background:transparent;color:#e3f0ee;border-color:#56717a;margin:.25rem 0;width:100%;font-size:.82rem}.map-rail p{font-size:.82rem;color:#b6cdd2}
+.map-field{min-width:0;position:relative;display:grid;align-content:start;background:#10242d}.map-field svg{width:100%;height:auto;max-height:var(--plot-height);display:block}.map-tools{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;margin:0;padding:6px 10px;background:#19343e}.map-tools button{background:#203f49;color:#f2fcff;border-color:#57747b;font-size:.84rem}.map-tools button[aria-pressed=true]{background:#9ee8dc;color:#123839}
 .exploring header{padding:.55rem 1.2rem;display:flex;align-items:center;gap:1.2rem;flex-wrap:wrap;background:#10242d}.exploring header h1{font-size:1.3rem}.exploring header p{margin:0;font-size:.8rem}.exploring #draft{padding:.3rem .5rem;border-radius:4px}.exploring main{padding:.65rem 1.2rem}.exploring #views{display:inline-flex;margin:0 0 .3rem .8rem}.exploring .layout{display:block}.exploring #view{padding:0;border:none;background:transparent}.exploring #view>h2{display:none}.exploring #view>nav{margin:.4rem 0}.exploring #detail{display:none}.exploring #detail.open{display:block;position:fixed;z-index:5;bottom:1rem;right:1.4rem;top:auto;width:min(365px,90vw);max-height:48vh;box-shadow:0 10px 45px #162c3850}.exploring #detail h2{font-size:1.05rem;margin:.5rem 0}.exploring .drawer-close{float:right}.filterbox{margin:.3rem 0 .55rem}.filterbox>summary{font-size:.86rem;color:#33535b}.map-meta{font-size:.82rem;color:#49616a;margin:.35rem 0}.map-foot{font-size:.83rem;color:#49616a}
 @media(max-width:720px){.map-shell{grid-template-columns:1fr}.map-rail{max-height:190px}.exploring main{padding:.4rem}.exploring #views{display:flex;margin:.5rem 0}.exploring header p#stats{display:none}.map-field{min-height:250px}}
+.map-shell{position:relative}.map-shell.manual-size{max-width:100%;width:var(--map-width)}
+.manual-size .map-field svg{height:var(--map-height);max-height:none}
+@media(min-width:721px){.manual-size .map-rail{max-height:calc(var(--map-height) + 44px)}}
+.map-grip{position:absolute;right:0;bottom:0;z-index:1;width:28px;height:28px;padding:0;background:#23434c;color:white;border-color:#78949b;cursor:nwse-resize;touch-action:none;user-select:none}
+.map-grip:focus-visible{outline:2px solid #8ee6d8;outline-offset:-3px}
+@media print{.map-grip{display:none}}
 </style>
 </head>
 <body>
@@ -570,6 +576,7 @@ function reset() {
   update();
 }
 function update() {
+  networkSizeObserver?.disconnect();
   document.body.classList.toggle("exploring",current==="Relationship Map" && networkMode);
   detail.classList.remove("open");
   for (const [name,tab] of tabs) tab.setAttribute("aria-pressed",name===current);
