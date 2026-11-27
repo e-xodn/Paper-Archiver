@@ -5,14 +5,16 @@ All CSS/JS is inline; paper images and PDF are local relative paths. No network
 or web server is required. This is read-only and never includes private notes.
 """
 import argparse
-from datetime import datetime
 from html import escape
 from pathlib import Path
 import re
+from urllib.parse import quote
 
+import fitz
 import yaml
 from research_profiles import registry, assignments
 from markdown_it import MarkdownIt
+from markdown_it.token import Token
 
 
 def idify(text, counter):
@@ -20,11 +22,104 @@ def idify(text, counter):
     return f'section-{counter}-{label[:40]}'
 
 
+FIGURE_PREFIX = r'Fig(?:ure|\.)?\s+'
+FIGURE_ID = r'(\d+|[IVXLCDM]+)'
+
+
+def figure_sources(figures):
+    """Index only unambiguous, numbered original extracts by their Markdown URL."""
+    sources = {}
+    for figure in figures:
+        path = figure.get('path')
+        if not path:
+            continue
+        key = quote(path)
+        if key in sources:
+            sources[key] = None
+            continue
+        sources[key] = None
+        if figure.get('kind') != 'original_extract':
+            continue
+        label = re.match(FIGURE_PREFIX + FIGURE_ID + r'(?=$|[\s:.])', figure.get('label') or '', re.I)
+        loc = re.fullmatch(r'(?:' + FIGURE_PREFIX + FIGURE_ID + r',\s*)?PDF\s+p\.\s*([1-9]\d{0,4})(?:,\s*§[^,]+)?',
+                           figure.get('locator') or '', re.I)
+        if label and loc and (not loc[1] or loc[1].upper() == label[1].upper()):
+            sources[key] = (label[1], loc[2])
+    return sources
+
+
+def link_evidence(tokens, paper, pdf_name, figures):
+    """Link explicit locators to verified captions on physical PDF pages."""
+    if not pdf_name or Path(pdf_name).is_absolute():
+        return
+    root = paper.resolve()
+    pdf = (root / pdf_name).resolve()
+    if not pdf.is_relative_to(root) or pdf.suffix.lower() != '.pdf' or not pdf.is_file():
+        return
+    locator = re.compile(r'(Table (?:\d+|[IVXLCDM]+)) \(p\.\s*([1-9]\d{0,4})\)', re.I)
+    candidates = []
+    for i, token in enumerate(tokens):
+        if (token.type != 'table_open' or i < 3 or
+                [t.type for t in tokens[i-3:i]] != ['paragraph_open', 'inline', 'paragraph_close']):
+            continue
+        matches = [m.groups() for child in tokens[i-2].children or []
+                   if child.type == 'code_inline' and (m := locator.fullmatch(child.content))]
+        if len(matches) == 1:
+            candidates.append((i, *matches[0]))
+    sources = figure_sources(figures)
+    images = []
+    for token in tokens:
+        children = token.children or []
+        in_link = False
+        for j, child in enumerate(children):
+            if child.type in ('link_open', 'link_close'):
+                in_link = child.type == 'link_open'
+            elif child.type == 'image' and not in_link and (source := sources.get(child.attrGet('src'))):
+                images.append((children, j, *source))
+    if not candidates and not images:
+        return
+    try:
+        with fitz.open(pdf) as doc:
+            pages = {}
+            def verified_url(caption, page):
+                if doc.needs_pass or int(page) > len(doc):
+                    return None
+                if page not in pages:
+                    pages[page] = doc[int(page)-1].get_text()
+                # Require a caption, not just a passing mention elsewhere on this page.
+                if re.search(r'^\s*' + caption + r'\s*[:.](?:\s|$)', pages[page], re.I | re.M):
+                    return quote(pdf.relative_to(root).as_posix()) + '#page=' + page
+                return None
+
+            for children, j, number, page in reversed(images):
+                url = verified_url(FIGURE_PREFIX + re.escape(number), page)
+                if url:
+                    title = f'근거: Fig. {number} · p.{page}'
+                    anchor = Token('link_open', 'a', 1)
+                    anchor.attrs.update(href=url, target='_blank', rel='noopener', title=title,
+                                        **{'class': 'figure-source', 'aria-label': title + ' (PDF 새 탭)'})
+                    caption = Token('text', '', 0)
+                    caption.content = title + ' ↗'
+                    children[j:j+1] = [anchor, children[j], caption, Token('link_close', 'a', -1)]
+            for i, label, page in reversed(candidates):
+                url = verified_url(re.escape(label), page)
+                if not url:
+                    continue
+                link = Token('html_block', '', 0)
+                link.content = (f'<p class="table-source"><a href="{escape(url, quote=True)}" '
+                                f'target="_blank" rel="noopener" title="로컬 PDF를 새 탭에서 열기">'
+                                f'근거: {escape(label)} · p.{page}</a></p>\n')
+                tokens.insert(i, link)
+    except (RuntimeError, ValueError, OSError):
+        return  # Missing/unreadable evidence must not prevent reading the summary.
+
+
 def create_html(paper):
     meta = yaml.safe_load((paper / 'metadata.yaml').read_text(encoding='utf-8'))
     md_source = (paper / meta['files']['summary']).read_text(encoding='utf-8')
     renderer = MarkdownIt('commonmark', {'html': False, 'linkify': False}).enable('table')
     tokens = renderer.parse(md_source)
+    link_evidence(tokens, paper, meta['files']['pdf'], meta['figures'])
     menu = []
     count = 0
     for i, tok in enumerate(tokens):
@@ -82,6 +177,8 @@ header{{border-bottom:1px solid var(--border);background:#fff}} .top{{max-width:
 .article a{{color:#165d85;overflow-wrap:anywhere}} .article strong{{color:#133a58}}.table-wrap{{width:100%;overflow-x:auto;border:1px solid var(--border);border-radius:10px;margin:18px 0 22px}}.article table{{border-collapse:collapse;width:100%;min-width:680px;font-size:12px;white-space:nowrap}}.article th,.article td{{border-right:1px solid #dbe5ed;border-bottom:1px solid #dbe5ed;padding:8px 10px;text-align:right}}.article th:first-child,.article td:first-child{{text-align:left;position:sticky;left:0;background:#fff;font-weight:700}}.article thead th{{background:#edf4f8;color:#173f5c;font-weight:750}}.article tbody tr:nth-child(even) td{{background:#f8fafc}}.article tbody tr:nth-child(even) td:first-child{{background:#f8fafc}}.article tr:last-child td{{border-bottom:0}}.article th:last-child,.article td:last-child{{border-right:0}} .foot{{font-size:11px;color:#7c8c9a;max-width:1280px;margin:0 auto;padding:12px 35px 36px}}
 @media(max-width:830px){{.layout{{grid-template-columns:1fr;padding:10px 14px 50px}}.sidebar{{position:static}}.hero{{padding:28px 18px}}.top{{padding:12px 18px}}.article{{padding:18px 20px}}}}
 @media print{{.sidebar,.link-button{{display:none}}body{{background:#fff}}.layout{{display:block}}.article{{border:0;box-shadow:none}}}}
+.article .table-source{{margin:12px 0 0;font-size:13px}}.table-source a{{font-weight:650;text-underline-offset:3px}}.article .table-source+.table-wrap{{margin-top:6px}}
+.article .figure-source{{font-size:13px;font-weight:650;text-underline-offset:3px}}.article .figure-source img{{margin-bottom:4px}}
 </style></head><body>
 <header><div class="top"><div class="logo">PAPER INTELLIGENCE<span style="color:#a0b6c7"> / RESEARCH ATLAS</span></div><div class="trace">OFFLINE VIEW · local file · read only</div></div></header>
 <div class="hero"><div class="eyebrow">Research paper / {esc(bib['year'])}</div><h1>{esc(bib['title'])}</h1>
