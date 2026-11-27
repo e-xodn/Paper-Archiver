@@ -29,10 +29,6 @@ python -m pip install -r skills/paper-intelligence/requirements.txt -r skills/re
 
 Paper Lookup uses public scholarly APIs; some endpoints need credentials or offer higher limits with them. Supply any credentials through your local environment, never through a tracked file or HTML output. The paper previews, catalog and Atlas can be opened offline after generation.
 
-## What is safe to share?
-
-This distribution includes skill instructions, scripts, schemas, templates, tests and the workflow illustration. It does not contain a research library or a live demo with someone’s papers. The root [ignore file](.gitignore) allows only explicitly listed paths; it does not inspect edits inside those paths. Review the file list **and the diff** before publishing.
-
 ## License and attribution
 
 The two skills maintained here, this documentation and the [workflow illustration](docs/figures/paper-archiver-skills.svg) are released under the [MIT License](LICENSE).
